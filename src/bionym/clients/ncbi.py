@@ -533,17 +533,20 @@ class NcbiClient:
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
 
-        with self._throttle_lock:
-            wait = self._min_interval - (time.monotonic() - self._last_request)
-            if wait > 0:
-                time.sleep(wait)
-            self._last_request = time.monotonic()
-
         # Transient failures retry 3x, then propagate: a dropped connection
         # or 429/5xx must NOT degrade to "no records" — that would fabricate
         # a "refused" outcome or a graph silently missing enrichment. Only
         # genuine non-200 *answers* (404 etc.) degrade to empty.
+        #
+        # Pacing is per *attempt*, not per call: a 429-retry that skipped
+        # the throttle races other threads' paced requests, keeping the
+        # combined rate over NCBI's sliding window and cascading 429s.
         for attempt in range(3):
+            with self._throttle_lock:
+                wait = self._min_interval - (time.monotonic() - self._last_request)
+                if wait > 0:
+                    time.sleep(wait)
+                self._last_request = time.monotonic()
             try:
                 resp = self._http.get(url, params=params, timeout=self.timeout)
                 if resp.status_code == 429 or resp.status_code >= 500:
