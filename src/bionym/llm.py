@@ -17,6 +17,7 @@ import hashlib
 import json
 import logging
 import os
+import threading
 import time
 from typing import Any
 
@@ -53,6 +54,12 @@ class LlmClient:
         # deployments apply a low default cap that reasoning models exceed
         # before their JSON finishes (output truncated -> invalid JSON).
         self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS") or max_tokens)
+        # min seconds between request starts, enforced across threads:
+        # proposal workers run concurrently, and unfettered bursts hammer
+        # shared inference endpoints (TACC serves live services too).
+        self.min_interval = float(os.environ.get("LLM_MIN_INTERVAL") or 2.0)
+        self._pace_lock = threading.Lock()
+        self._last_req = 0.0
         # client-level default for calls that don't specify one
         # (ask/proposal paths). 0.0 = production greedy decoding.
         self.temperature = temperature
@@ -101,7 +108,14 @@ class LlmClient:
         # under load. 4xx errors fail fast -- retrying cannot fix them.
         err: LlmError | None = None
         resp: httpx.Response | None = None
-        for attempt in range(4):
+        for attempt in range(3):
+            with self._pace_lock:
+                wait = self.min_interval - (
+                    time.monotonic() - self._last_req
+                )
+                if wait > 0:
+                    time.sleep(wait)
+                self._last_req = time.monotonic()
             try:
                 resp = self._http.post(
                     f"{self.base_url}/chat/completions",
@@ -122,8 +136,11 @@ class LlmClient:
                 )
                 if resp.status_code < 500:
                     raise err
-            if attempt < 3:
-                time.sleep(5 * (attempt + 1))
+            if attempt < 2:
+                # long spacing: a gateway-504'd generation may still be
+                # running server-side; an immediate retry doubles the load
+                # on a shared endpoint.
+                time.sleep(20 * (attempt + 1))
         if resp is None or resp.status_code != 200:
             assert err is not None
             raise err
