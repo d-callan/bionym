@@ -17,6 +17,7 @@ import hashlib
 import json
 import logging
 import os
+import time
 from typing import Any
 
 import httpx
@@ -95,20 +96,37 @@ class LlmClient:
         if self._cache is not None and key in self._cache:
             return self._cache[key]
 
-        try:
-            resp = self._http.post(
-                f"{self.base_url}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {self._api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=body,
-                timeout=self.timeout,
-            )
-        except httpx.HTTPError as e:
-            raise LlmError(f"LLM request failed: {e}") from e
-        if resp.status_code != 200:
-            raise LlmError(f"LLM API error {resp.status_code}: {resp.text[:500]}")
+        # bounded retries on transient failures: shared inference gateways
+        # (e.g. TACC's litellm proxy) intermittently 5xx or drop connections
+        # under load. 4xx errors fail fast -- retrying cannot fix them.
+        err: LlmError | None = None
+        resp: httpx.Response | None = None
+        for attempt in range(4):
+            try:
+                resp = self._http.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self._api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=body,
+                    timeout=self.timeout,
+                )
+            except httpx.HTTPError as e:
+                err = LlmError(f"LLM request failed: {e}")
+            else:
+                if resp.status_code == 200:
+                    break
+                err = LlmError(
+                    f"LLM API error {resp.status_code}: {resp.text[:500]}"
+                )
+                if resp.status_code < 500:
+                    raise err
+            if attempt < 3:
+                time.sleep(5 * (attempt + 1))
+        if resp is None or resp.status_code != 200:
+            assert err is not None
+            raise err
         data = resp.json()
         content = (data.get("choices") or [{}])[0].get("message", {}).get(
             "content", ""
