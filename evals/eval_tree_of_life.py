@@ -201,7 +201,7 @@ def summarize(rows: list[dict], stage: str) -> dict:
             "n": len(rs),
             "resolved": sum(r["outcome"] == "resolved" for r in rs),
             "refused": sum(r["outcome"] == "refused" for r in rs),
-            "errors": sum(r["outcome"] == "error" or r.get("error")
+            "errors": sum(bool(r["outcome"] == "error" or r.get("error"))
                           for r in rs),
             "taxid_hit_rate": round(
                 sum((r.get("referent") or {}).get("taxid_hit") is True

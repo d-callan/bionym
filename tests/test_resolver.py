@@ -994,6 +994,24 @@ def test_saturated_candidates_exact_hit_still_resolves():
     assert g.metadata["outcome"] == "resolved"
 
 
+def test_crossdb_id_in_string_aliases_exact_matches():
+    # NCBI esummary packs otheraliases/otherids as *strings* — iterating
+    # a string yields characters, so curated cross-DB IDs never matched
+    # and reached JEV under-specified (Suite 3A: WBGene/VectorBase IDs
+    # refused at noul ~0.3). The packed string must tokenize to the
+    # bare ID.
+    r = _resolver()
+    rec = _saturation_candidates(n=1)[0]
+    rec["symbol"] = "unc-32"
+    rec["locus_tag"] = "F20G9.8"
+    rec["aliases"] = (
+        "WormBase:WBGene00000898|VEuPathDB:WBGene00000898 WB:WBGene00000898"
+    )
+    r.ncbi.find_gene = lambda term: ([rec], [])
+    g = r.resolve("WBGene00000898", depth=1)
+    assert g.metadata["outcome"] == "resolved"
+
+
 def test_nuccore_typed_by_kind():
     # genomic accessions are sequences (NC_*), transcript accessions
     # stay transcripts (XM_*) — issue #6

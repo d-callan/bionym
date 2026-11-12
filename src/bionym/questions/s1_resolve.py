@@ -22,6 +22,7 @@ def build_state(identifier: str, candidates: list[dict[str, Any]]) -> dict:
             "symbol": c.get("symbol"),
             "description": c.get("description"),
             "locus_tag": c.get("locus_tag"),
+            "aliases": c.get("aliases"),
             "organism": c.get("organism"),
             "tax_id": c.get("tax_id"),
             "assembly_accession": c.get("assembly_accession"),

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
@@ -87,13 +88,38 @@ def _exact_id_matches(
     out = []
     for r in records:
         ids = [r.get(f) for f in _ID_FIELDS]
-        ids += [
-            a.get("alias") if isinstance(a, dict) else a
-            for a in r.get("aliases") or []
-        ]
+        ids += _alias_tokens(r.get("aliases"))
         if any(str(i).lower() == q for i in ids if i):
             out.append(r)
     return out
+
+
+def _alias_tokens(value: Any) -> list[str]:
+    """Flatten an `aliases` field into comparable ID tokens.
+
+    Sources disagree on shape: VEuPathDB gives dicts or strings, NCBI
+    esummary packs `otheraliases`/`otherids` as *strings* — iterating a
+    string yields characters, silently killing exact match on curated
+    cross-DB IDs (Suite 3A: WBGene/VectorBase IDs refused). `"DB:id"`
+    forms yield both the full token and the bare id, so a bare-ID input
+    matches while the bare DB name alone never can.
+    """
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        return _alias_tokens(value.get("alias"))
+    if isinstance(value, str):
+        out = []
+        for tok in re.split(r"[,;|\s]+", value):
+            if not tok:
+                continue
+            out.append(tok)
+            if ":" in tok:
+                out.append(tok.rsplit(":", 1)[-1])
+        return out
+    if not isinstance(value, (list, tuple)):
+        return [str(value)]
+    return [t for item in value for t in _alias_tokens(item)]
 
 
 def _version_supersedes(source_acc: str, acc: str) -> bool:
@@ -398,7 +424,11 @@ class Resolver:
             evidence += rep_ev
             if reports:
                 for k, v in reports[0].items():
-                    if k != "source" and rec.get(k) is None:
+                    if k == "source":
+                        continue
+                    if isinstance(rec.get(k), list) and isinstance(v, list):
+                        rec[k] = list(dict.fromkeys(rec[k] + v))
+                    elif rec.get(k) is None:
                         rec[k] = v
 
         # An exact identifier agreement is verified by the API itself.

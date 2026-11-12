@@ -378,6 +378,18 @@ class NcbiClient:
             "symbol": g.get("symbol"),
             "description": g.get("description"),
             "locus_tag": g.get("locus_tag"),
+            "aliases": [
+                x
+                for x in [
+                    *(g.get("other_designations") or []),
+                    g.get("old_symbol"),
+                    g.get("old_locus_tag"),
+                    (g.get("nomenclature_authority") or {}).get("identifier"),
+                    *(g.get("ensembl_gene_ids") or []),
+                    *(g.get("omim_ids") or []),
+                ]
+                if x is not None
+            ],
             "tax_id": g.get("tax_id"),
             "organism": g.get("taxname"),
             "assembly_accession": assemblies[0] if assemblies else None,
@@ -401,7 +413,9 @@ class NcbiClient:
             "symbol": r.get("name"),
             "description": r.get("description"),
             "locus_tag": None,
-            "aliases": r.get("otheraliases"),
+            "aliases": [
+                x for x in (r.get("otheraliases"), r.get("otherids")) if x
+            ],
             "tax_id": (r.get("organism") or {}).get("taxid"),
             "organism": (r.get("organism") or {}).get("scientificname"),
             "assembly_accession": None,
