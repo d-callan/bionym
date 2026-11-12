@@ -156,7 +156,8 @@ def _done_keys(path: Path) -> set[str]:
         if not l.strip():
             continue
         r = json.loads(l)
-        if r.get("kind") == "qa":
+        # errored asks must not count as done -- resume should retry them
+        if r.get("kind") == "qa" and not r.get("error"):
             keys.add("|".join(str(r[k]) for k in
                               ("id", "q", "regime", "rep", "arm")))
     return keys
@@ -286,7 +287,11 @@ def main() -> None:
             _write_row(fh, {"kind": "config", "ts": stamp,
                             "regime": args.regime, "rep": args.rep,
                             "temperature": temperature,
-                            "mock": args.mock})
+                            "mock": args.mock,
+                            "llm_model": llm_rep.model,
+                            "llm_base_url": llm_rep.base_url,
+                            "jev_model": jev.model,
+                            "jev_url": jev.url})
         else:
             _write_row(fh, {"kind": "resumed", "ts": stamp})
         for target in panel:
