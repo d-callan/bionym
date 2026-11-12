@@ -40,6 +40,7 @@ class LlmClient:
         cache_dir: str | None = None,
         timeout: float = 180.0,
         temperature: float = 0.0,
+        max_tokens: int = 16384,
     ) -> None:
         self.base_url = (
             base_url or os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL
@@ -47,6 +48,10 @@ class LlmClient:
         self.model = model or os.environ.get("LLM_MODEL") or ""
         self.mock = mock
         self.timeout = float(os.environ.get("LLM_TIMEOUT") or timeout)
+        # sent explicitly on every call: without it, some OpenAI-compatible
+        # deployments apply a low default cap that reasoning models exceed
+        # before their JSON finishes (output truncated -> invalid JSON).
+        self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS") or max_tokens)
         # client-level default for calls that don't specify one
         # (ask/proposal paths). 0.0 = production greedy decoding.
         self.temperature = temperature
@@ -82,6 +87,8 @@ class LlmClient:
             "temperature": self.temperature
             if temperature is None else temperature,
         }
+        if self.max_tokens > 0:
+            body["max_tokens"] = self.max_tokens
         key = hashlib.sha256(
             json.dumps(body, sort_keys=True).encode()
         ).hexdigest()
