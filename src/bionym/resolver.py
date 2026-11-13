@@ -2327,10 +2327,12 @@ class Resolver:
 
         def _work(
             it: dict[str, Any],
-        ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], int]:
+        ) -> tuple[
+            list[dict[str, Any]], dict[str, dict[str, Any]], int, str
+        ]:
             """value fetch + LLM + JEV verify for one dataset -> (props,
-            answers, n_rows). Runs in a worker thread — all network calls,
-            no graph mutation."""
+            answers, n_rows, data_text). Runs in a worker thread — all
+            network calls, no graph mutation."""
             dsid = it["node"].split(":", 1)[1]
             rows = values.get(dsid)
             if rows is None and symbol:
@@ -2339,7 +2341,7 @@ class Resolver:
                 )
                 values[dsid] = rows
             if not rows:
-                return [], {}, 0
+                return [], {}, 0, ""
             node = graph.nodes.get(it["node"])
             meta = {
                 "label": node.label if node else it["node"],
@@ -2359,13 +2361,13 @@ class Resolver:
                 log.warning(
                     "LLM data proposal failed for %s: %s", it["node"], e
                 )
-                return [], {}, 0
+                return [], {}, 0, ""
             props = [
                 {"node": it["node"], "kind": "dataset", **p}
                 for p in proposals.parse(content, units, default="claim")
             ]
             if not props:
-                return [], {}, 0
+                return [], {}, 0, data_text
             try:
                 answers = self.jev.ask(
                     proposals.build_data_state(meta, data_text, props),
@@ -2384,13 +2386,22 @@ class Resolver:
                     "data proposal verify failed for %s: %s",
                     it["node"], e,
                 )
-                return [], {}, 0
-            return props, answers, len(rows)
+                return [], {}, 0, data_text
+            return props, answers, len(rows), data_text
 
         datasets = [it for it in keep if it["kind"] == "dataset"]
         with ThreadPoolExecutor(max_workers=self.proposal_concurrency) as ex:
             results = list(ex.map(_work, datasets))
-        for it, (props, answers, n_rows) in zip(datasets, results):
+        for it, (props, answers, n_rows, data_text) in zip(
+            datasets, results
+        ):
+            # keep the serialized rows on the node: every claim quote
+            # below is verbatim from this text, so it must be findable
+            # from the graph alone (provenance; the quote audit's source
+            # corpus is node attrs).
+            node = graph.nodes.get(it["node"])
+            if node is not None and data_text:
+                node.attrs["values_text"] = data_text
             for i, p in enumerate(props):
                 ans = answers.get(f"prop_{i}") or {}
                 if not ans:

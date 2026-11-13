@@ -110,10 +110,21 @@ def _source_texts(g) -> list[str]:
     """All text-bearing node attrs (abstracts/descriptions/titles)."""
     out = []
     for n in g.nodes.values():
-        for k in ("text", "abstract", "description", "title", "summary"):
+        for k in (
+            "text",
+            "abstract",
+            "description",
+            "title",
+            "summary",
+            "values_text",
+        ):
             v = n.attrs.get(k)
             if isinstance(v, str) and len(v) > 40:
                 out.append(v)
+        # labels carry quotable text too — dataset titles in particular
+        # are legitimate citation targets for data-derived claims.
+        if isinstance(n.label, str) and len(n.label) > 40:
+            out.append(n.label)
     return out
 
 
