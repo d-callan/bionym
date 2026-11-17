@@ -25,7 +25,7 @@ import json
 import os
 import sys
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,11 +38,14 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(ROOT / ".env")
 
+sys.path.insert(0, str(Path(__file__).parent))
+
 from bionym.clients.ncbi import NcbiClient  # noqa: E402
 from bionym.clients.veupathdb import VEuPathDBClient  # noqa: E402
 from bionym.jev import JevClient, JevQuotaError  # noqa: E402
 from bionym.llm import LlmClient  # noqa: E402
 from bionym.resolver import Resolver  # noqa: E402
+from grounding_metrics import audit_graph_quotes  # noqa: E402
 
 CORPUS = Path(__file__).parent / "data" / "tree_of_life_corpus.yaml"
 RESULTS = Path(__file__).parent / "results"
@@ -91,66 +94,14 @@ def referent_ok(g, entry: dict) -> dict:
             "taxids_seen": sorted(got)[:6]}
 
 
-def _quotes_in(obj) -> list[str]:
-    """Collect every 'quote' string anywhere under an edge's payload."""
-    out = []
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if k == "quote" and isinstance(v, str):
-                out.append(v)
-            else:
-                out += _quotes_in(v)
-    elif isinstance(obj, list):
-        for v in obj:
-            out += _quotes_in(v)
-    return out
-
-
-def _source_texts(g) -> list[str]:
-    """All text-bearing node attrs (abstracts/descriptions/titles)."""
-    out = []
-    for n in g.nodes.values():
-        for k in (
-            "text",
-            "abstract",
-            "description",
-            "title",
-            "summary",
-            "values_text",
-        ):
-            v = n.attrs.get(k)
-            if isinstance(v, str) and len(v) > 40:
-                out.append(v)
-        # labels carry quotable text too — dataset titles in particular
-        # are legitimate citation targets for data-derived claims.
-        if isinstance(n.label, str) and len(n.label) > 40:
-            out.append(n.label)
-    return out
-
-
 def quote_audit(g) -> dict:
-    """Every proposal quote segment must appear verbatim in a fetched
-    source text (the upstream abstract/table the LLM cited)."""
-    corpus = _source_texts(g)
-    n_q = n_ok = 0
-    misses = []
-    for e in g.edges:
-        if e.predicate not in ("reports", "has_condition"):
-            continue
-        for quote in _quotes_in(e.model_dump()):
-            for seg in [s.strip() for s in quote.split(" … ") if s.strip()]:
-                n_q += 1
-                if any(seg in t for t in corpus):
-                    n_ok += 1
-                else:
-                    misses.append(seg[:120])
-    return {
-        "quote_segments": n_q,
-        "verbatim_ok": n_ok,
-        "verbatim_rate": round(n_ok / n_q, 4) if n_q else None,
-        "unverifiable_if_zero_corpus": not corpus,
-        "misses": misses[:10],
-    }
+    """Every proposal quote segment must appear verbatim in the cited
+    source text. The check itself lives in grounding_metrics so the
+    stored pack audit and this live audit share one implementation."""
+    return audit_graph_quotes({
+        "nodes": {i: n.model_dump() for i, n in g.nodes.items()},
+        "edges": [e.model_dump() for e in g.edges],
+    })
 
 
 def run_gene(resolver: Resolver, entry: dict, full: bool) -> dict:
@@ -198,51 +149,83 @@ def _median(xs):
     return xs[len(xs) // 2] if xs else None
 
 
-def summarize(rows: list[dict], stage: str) -> dict:
-    done = [r for r in rows if r.get("kind") == "case" or "id" in r]
-    by_tier: dict = {}
-    for r in done:
-        if not r.get("outcome"):
-            continue
-        t = r["info_tier"]
-        by_tier.setdefault(t, []).append(r)
-    tiers = {}
-    for tier, rs in sorted(by_tier.items()):
-        tiers[tier] = {
-            "n": len(rs),
-            "resolved": sum(r["outcome"] == "resolved" for r in rs),
-            "refused": sum(r["outcome"] == "refused" for r in rs),
-            "errors": sum(bool(r["outcome"] == "error" or r.get("error"))
-                          for r in rs),
-            "taxid_hit_rate": round(
-                sum((r.get("referent") or {}).get("taxid_hit") is True
-                    for r in rs) / len(rs), 4),
-            "median_nodes": _median(r.get("n_nodes") for r in rs),
-            "median_edges": _median(r.get("n_edges") for r in rs),
-            "median_datasets": _median(r.get("datasets") for r in rs),
-            "median_go_terms": _median(r.get("go_terms") for r in rs),
-            "median_orthogroups": _median(
-                r.get("orthogroups") for r in rs),
-            "median_wall_s": _median(r.get("wall_s") for r in rs),
-            "median_jev_input_tokens": _median(
-                (r.get("jev_usage") or {}).get("input_tokens")
-                for r in rs),
-        }
+def _group_stats(rs: list[dict], stage: str) -> dict:
+    """One tier/clade/overall bucket of resolve rows -> stats."""
+    out = {
+        "n": len(rs),
+        "resolved": sum(r["outcome"] == "resolved" for r in rs),
+        "refused": sum(r["outcome"] == "refused" for r in rs),
+        "errors": sum(bool(r["outcome"] == "error" or r.get("error"))
+                      for r in rs),
+        "taxid_hit_rate": round(
+            sum((r.get("referent") or {}).get("taxid_hit") is True
+                for r in rs) / len(rs), 4),
+        "zero_jev_rows": sum(
+            (r.get("jev_usage") or {}).get("calls", 0) == 0
+            for r in rs),
+        "median_nodes": _median(r.get("n_nodes") for r in rs),
+        "median_edges": _median(r.get("n_edges") for r in rs),
+        "median_datasets": _median(r.get("datasets") for r in rs),
+        "median_go_terms": _median(r.get("go_terms") for r in rs),
+        "median_orthogroups": _median(
+            r.get("orthogroups") for r in rs),
+        "median_wall_s": _median(r.get("wall_s") for r in rs),
+        "median_jev_input_tokens": _median(
+            (r.get("jev_usage") or {}).get("input_tokens")
+            for r in rs),
+        "median_llm_input_tokens": _median(
+            (r.get("llm_usage") or {}).get("input_tokens")
+            for r in rs),
+    }
     if stage == "3b":
-        for tier, rs in tiers.items():
-            rows_t = by_tier[tier]
-            rs["claims_ge_0.5"] = [
-                r.get("claims", 0) for r in rows_t]
-            rs["median_claims"] = _median(r.get("claims") for r in rows_t)
-            rs["median_conditions"] = _median(
-                r.get("conditions") for r in rows_t)
-            audits = [r["quote_audit"] for r in rows_t
-                      if r.get("quote_audit") and
-                      r["quote_audit"]["quote_segments"]]
-            rs["verbatim_rate"] = round(
-                sum(a["verbatim_ok"] for a in audits)
-                / max(1, sum(a["quote_segments"] for a in audits)), 4)
-    return {"stage": stage, "n": len(done), "by_tier": tiers}
+        out["claims_ge_0.5"] = [r.get("claims", 0) for r in rs]
+        out["median_claims"] = _median(r.get("claims") for r in rs)
+        out["median_conditions"] = _median(
+            r.get("conditions") for r in rs)
+        audits = [r["quote_audit"] for r in rs
+                  if r.get("quote_audit") and
+                  r["quote_audit"]["quote_segments"]]
+        out["verbatim_rate"] = round(
+            sum(a["verbatim_ok"] for a in audits)
+            / max(1, sum(a["quote_segments"] for a in audits)), 4)
+        out["quote_audit_note"] = (
+            "stored per-row audit used the old loose corpus match; the "
+            "authoritative verbatim rate is orbit_pack_index.quote_audit")
+    return out
+
+
+def summarize(rows: list[dict], stage: str) -> dict:
+    done = [r for r in rows
+            if (r.get("kind") == "case" or "id" in r)
+            and r.get("outcome")]
+    by_tier = defaultdict(list)
+    by_clade = defaultdict(list)
+    for r in done:
+        by_tier[r["info_tier"]].append(r)
+        by_clade[r["clade"]].append(r)
+    return {
+        "stage": stage,
+        "n": len(done),
+        "overall": _group_stats(done, stage) if done else {},
+        "by_tier": {k: _group_stats(v, stage)
+                    for k, v in sorted(by_tier.items())},
+        "by_clade": {k: _group_stats(v, stage)
+                     for k, v in sorted(by_clade.items())},
+    }
+
+
+def analyze(paths: list[str], stage: str) -> dict:
+    """Offline summary over one or more rows files; dedupes case rows
+    by id (resumed files append, last row wins)."""
+    seen = {}
+    for p in paths:
+        for line in Path(p).read_text().splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if r.get("kind") == "case":
+                seen[str(r["id"])] = r
+    return summarize(list(seen.values()), stage)
 
 
 def main() -> None:
@@ -253,8 +236,15 @@ def main() -> None:
     ap.add_argument("--resume", metavar="FILE",
                     help="append to a partial rows file, skipping done ids")
     ap.add_argument("--id", help="run a single corpus id")
+    ap.add_argument("--analyze", nargs="+", metavar="FILE",
+                    help="offline: summarize committed rows file(s) "
+                         "and exit (dedupes by id, no API calls)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
+
+    if args.analyze:
+        print(json.dumps(analyze(args.analyze, args.stage), indent=1))
+        return
 
     corpus = yaml.safe_load(CORPUS.read_text())["corpus"]
     full = args.stage == "3b"

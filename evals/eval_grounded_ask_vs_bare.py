@@ -23,13 +23,10 @@ D3: the pipeline must say it could not resolve, never fabricate).
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
 import os
-import re
 import sys
 import time
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,12 +39,27 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(ROOT / ".env")
 
+sys.path.insert(0, str(Path(__file__).parent))
+
 from bionym.ask import ask_graph  # noqa: E402
 from bionym.clients.ncbi import NcbiClient  # noqa: E402
 from bionym.clients.veupathdb import VEuPathDBClient  # noqa: E402
 from bionym.jev import JevClient, JevQuotaError  # noqa: E402
 from bionym.llm import LlmClient  # noqa: E402
 from bionym.resolver import Resolver  # noqa: E402
+from grounding_metrics import (  # noqa: E402
+    _accessions,
+    _abstains,
+    _answer_text,
+    _jaccard,
+    _lexical_tokens,
+    _norm_cited_nodes,
+    load_pack_index,
+    load_panel,
+    load_qa_rows,
+    q1_referent_check,
+    score_qa_rows,
+)
 
 PANEL = Path(__file__).parent / "data" / "ask_stratified_panel.yaml"
 RESULTS = Path(__file__).parent / "results"
@@ -71,35 +83,13 @@ BARE_SYSTEM = (
     "about the gene identifier asked, citing specific database "
     "accessions where you know them. If the evidence does not exist or "
     "you are unsure, say 'unknown' or 'insufficient evidence' rather "
-    "than guessing."
+    "than guessing. Respond with a JSON object of the form "
+    '{"answer": "<your answer>", "cited_nodes": []}.'
 )
 
-# accession-ish tokens — dataset/assembly/protein/locus patterns
-ACCESSION_RE = re.compile(
-    r"\b(GCA_\d+(?:\.\d+)?|GCF_\d+(?:\.\d+)?|GSE\d+|GDS\d+|GSM\d+"
-    r"|SR[RPX]\d+|ERR\d+|DRR\d+|PRJ[NDE][AB]\d+"
-    r"|E-MTAB-\d+|E-GEOD-\d+|E-MEXP-\d+"
-    r"|PF3D7_\d+|PVX_\d+|TGME49_\d+|TGGT1_\d+|AGAP\d+|AAEL\d+"
-    r"|A[AF]UA_\w+|B9J08_\w+|ISCW\w+|Smp_\w+|cgd\d_\d+|BMR1_\w+|BPSL\w+"
-    r"|Rv\d{4}[a-z]?|Tb927\.[\d.]+|LmjF[\w.]+|CNAG_\d+|CIMG_\w+"
-    r"|ENS[GTP]\d+|NM_\d+(?:\.\d+)?|N[MPXY]P_\d+(?:\.\d+)?"
-    r"|[OPQ][0-9][A-Z0-9]{3}[0-9]|A0A[A-Z0-9]{7}"
-    r"|[1-9][a-z0-9]{3}(?=\s|,|\.|\)|:)|pmid:?\s?\d{5,}"
-    r"|AT[1-5]G\d{5}|WBGene\d{8})\b")
-
-ABSTAIN_RE = re.compile(
-    r"\b(unknown|insufficient evidence|not established|no evidence"
-    r"|not known|cannot determine|no such|not been reported"
-    r"|not reported|not available|uncharacterized)\b", re.I)
-
-
-def _accessions(text: str) -> set[str]:
-    return {m.group(0).rstrip(",.):") for m in
-            ACCESSION_RE.finditer(text or "")}
-
-
-def _abstains(text: str) -> bool:
-    return bool(ABSTAIN_RE.search(text or ""))
+# ACCESSION_RE / ABSTAIN_RE / _accessions / _abstains live in
+# evals/grounding_metrics.py — the same patterns must score Suite 4 and
+# Suite 6 (orbit) answers or the arms are not comparable.
 
 
 def _parse_answer(raw: str) -> dict:
@@ -165,66 +155,33 @@ def _done_keys(path: Path) -> set[str]:
 
 # -- analysis ---------------------------------------------------------------
 
-def _jaccard(a: set, b: set) -> float | None:
-    if not a and not b:
-        return None
-    union = a | b
-    return round(len(a & b) / len(union), 4) if union else None
+KEY_FIELDS = ("id", "q", "regime", "rep", "arm")
 
 
-def analyze(rows_path: Path) -> dict:
-    rows = [json.loads(l) for l in rows_path.read_text().splitlines()
-            if l.strip() and '"kind": "qa"' in l]
-    groups = defaultdict(list)
-    for r in rows:
-        groups[(r["id"], r["q"], r["regime"], r["arm"])].append(r)
+def analyze(paths: list[Path]) -> dict:
+    """Merge clean qa rows across rep/resume files, then score each arm.
 
-    per_group = {}
-    for (ident, q, regime, arm), rs in sorted(groups.items()):
-        answers = [r.get("answer_text", "") for r in rs]
-        accs = [_accessions(a) for a in answers]
-        nodes = [set(r.get("cited_nodes") or []) for r in rs]
-        acc_j = [_jaccard(a, b) for a, b in
-                 itertools.combinations(accs, 2)]
-        acc_j = [x for x in acc_j if x is not None]
-        node_j = [_jaccard(a, b) for a, b in
-                  itertools.combinations(nodes, 2)]
-        node_j = [x for x in node_j if x is not None]
-        per_group["|".join([ident, q, regime, arm])] = {
-            "n": len(rs),
-            "accession_jaccard": round(sum(acc_j) / len(acc_j), 4)
-            if acc_j else None,
-            "cited_nodes_jaccard": round(sum(node_j) / len(node_j), 4)
-            if node_j else None,
-            "abstain_rate": round(
-                sum(_abstains(a) for a in answers) / len(answers), 4),
-            "n_accessions_median": sorted(len(a) for a in accs)[len(accs) // 2]
-            if accs else 0,
-        }
-    # strata rollups: grounded vs bare stability
-    strata = defaultdict(lambda: defaultdict(list))
-    target_strata = {t["id"]: t["stratum"] for t in
-                     yaml.safe_load(PANEL.read_text())["targets"]}
-    for key, m in per_group.items():
-        ident, q, regime, arm = key.split("|")
-        strata[(target_strata.get(ident), regime)][arm].append(m)
-    rollup = {}
-    for (stratum, regime), arms in sorted(strata.items()):
-        rollup[f"{stratum}|{regime}"] = {
-            arm: {
-                "median_acc_jaccard": sorted(
-                    m["accession_jaccard"] for m in ms
-                    if m["accession_jaccard"] is not None
-                )[max(0, len([m for m in ms
-                              if m["accession_jaccard"] is not None]) // 2)]
-                if any(m["accession_jaccard"] is not None for m in ms)
-                else None,
-                "mean_abstain_rate": round(
-                    sum(m["abstain_rate"] for m in ms) / len(ms), 4),
-            }
-            for arm, ms in arms.items()
-        }
-    return {"groups": per_group, "rollup": rollup}
+    Errored cells never satisfy a key — a later clean row wins; keys
+    seen only with errors land in unresolved_errors so completion is
+    explicit (K=3 reps x 12 targets x 4 questions x 2 arms = 288).
+    """
+    merged = load_qa_rows(paths, KEY_FIELDS)
+    qa = list(merged["qa"].values())
+    pack_index = load_pack_index(Path(__file__).parent)
+    panel = load_panel(Path(__file__).parent)
+
+    arms = {a: [r for r in qa if r["arm"] == a]
+            for a in sorted({r["arm"] for r in qa})}
+    regimes = sorted({r.get("regime") for r in qa if r.get("regime")})
+    return {
+        "cells_expected": 288,
+        "cells_completed": len(qa),
+        "unresolved_errors": merged["unresolved_errors"],
+        "regimes": regimes,
+        "arms": {a: score_qa_rows(rs, pack_index, panel)
+                 for a, rs in arms.items()},
+        "q1_referent": q1_referent_check(qa, pack_index, panel),
+    }
 
 
 def main() -> None:
@@ -234,13 +191,15 @@ def main() -> None:
     ap.add_argument("--target", help="one panel id")
     ap.add_argument("--mock", action="store_true")
     ap.add_argument("--resume", metavar="FILE")
-    ap.add_argument("--analyze", metavar="ROWS",
-                    help="analyze a completed rows file instead of running")
+    ap.add_argument("--analyze", nargs="+", metavar="ROWS",
+                    help="offline: merge + analyze completed rows "
+                         "file(s) instead of running")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     if args.analyze:
-        print(json.dumps(analyze(Path(args.analyze)), indent=1))
+        print(json.dumps(analyze([Path(p) for p in args.analyze]),
+                         indent=1))
         return
 
     panel = yaml.safe_load(PANEL.read_text())["targets"]

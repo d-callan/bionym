@@ -106,6 +106,14 @@ def resolve_table() -> dict:
         cases = [r for r in rows
                  if (r.get("kind") == "case" or
                      ("id" in r and "wall_s" in r))]
+        # QA rows (suites 4/6) also carry id+wall_s — they measure
+        # answer latency, not resolves.
+        cases = [r for r in cases if "q" not in r and "arm" not in r]
+        # resumed runs append a fresh row per case id; keep the last one
+        # so a case never counts twice.
+        by_id = {str(r.get("case") or r.get("id")): r
+                 for r in cases if r.get("case") or r.get("id")}
+        cases = list(by_id.values())
         if not cases:
             continue
         stage_ts: dict[str, list] = defaultdict(list)

@@ -404,6 +404,15 @@ Across the Suite 3 corpus (using **uncached / cold-cache timing** on a represent
    - Re-resolve the 12-gene timing panel against warm `diskcache` (and measure `KnowledgeGraph.from_json()` load time `< 50 ms`, mirroring a cached BRC gene page hit).
    - Measure `bionym ask` end-to-end latency across the 48 `ask` calls in Suite 4 (routing JEV call + 1 TACC `MiniMax` completion + scoring JEV call), stratified by graph size (`understudied` vs. `moderate` vs. `well_studied`).
 
+### Suite 6: Deployment-Realistic Agent Evaluation — Orbit ± BioNym Evidence (`evals/eval_orbit_grounded.py`)
+**Goal**: Measure whether BioNym graph evidence improves the answers of a *real agent harness* — Orbit (the Galaxy `pi`-based CLI, `galaxyproject/loom` at `~/Documents/brc-analytics/orbit`, Node 22) — rather than a bare LLM call. Same 12-target × 4-question grid as Suite 4, `K = 3` independent sessions per cell.
+
+**Arms** (same model brain, TACC `MiniMax-M3` via custom `openai-completions` provider so all evals share one generator):
+- **control** — Orbit with stock tools (web search/fetch, local exec) and *zero* Galaxy/BioNym credentials. Isolation is structural, not policy: runs execute under an isolated `HOME` (`evals/orbit_home/.orbit/config.json` holds only the `tacc` provider — no galaxy profile) and the env strips `GALAXY_*`, `TYPESAFE_API_KEY`, `NCBI_API_KEY`, `VEUPATHDB_API_KEY`. No BioNym Galaxy tool or `bionym` CLI call is possible.
+- **evidence** — identical, plus a pre-resolved BioNym pack (`evals/orbit_packs/<id>/`: `graph.json` + `SUMMARY.md`, built by `evals/make_orbit_packs.py` with the same `resolve` parameters as Suite 4) staged into the working directory; the prompt instructs the agent to prefer it. This isolates the *evidence contribution* deterministically — the alternative (letting Orbit run the `bionym` Galaxy tool) would need tool-execution approvals and shared Galaxy creds, conflating credential plumbing with evidence value.
+
+**Metrics** (same extraction patterns as Suite 4 for comparability): accession yield & cross-rep accession Jaccard, answer lexical Jaccard, abstention rate by question (Q4 absent-evidence probes are the key cell), per-arm answer diffs. **Audit**: `--audit` parses every session JSONL for actual tool-call records (not prompt text) and `activity.jsonl` for tool events; the control arm is only valid if galaxy/bionym invocations are exactly zero.
+
 ---
 
 ## 5. Exact Files to Create or Modify
@@ -419,6 +428,8 @@ Across the Suite 3 corpus (using **uncached / cold-cache timing** on a represent
 | `evals/harness.py` | **Create** | Shared resumable runner: `evals/.cache` wiring, `evals/runs/<run_id>/manifest.json` + fsynced `rows.jsonl`, `--resume` skip logic, soft token budget flag `--max-jev-input-tokens`, and exit-code-`75` `JEV CREDITS EXHAUSTED` pause banner. |
 | `evals/verify_corpus_ids.py` | **Create** | Zero-JEV-cost script that queries NCBI / UniProt / VEuPathDB APIs directly to validate every accession in `refusal_and_ambiguity.yaml`, `tree_of_life_corpus.yaml`, and `ask_stratified_panel.yaml` before any paid JEV call is made. |
 | `evals/data/jev_counterfactuals.yaml` | **Create** | 30 probe families $\times$ 4 evidence rungs = 120 controlled `noul` questions (`s1_resolve`, `s5_expression`, `proposals`). |
+| `evals/make_orbit_packs.py` | **Create** | Suite 6: builds per-target evidence packs (`evals/orbit_packs/<id>/graph.json` + `SUMMARY.md`) using the same `resolve` parameters as Suite 4 under the shared cache. |
+| `evals/eval_orbit_grounded.py` | **Create** | Suite 6: runs the 12×4 grid through the Orbit CLI (`--print`, isolated `HOME` at `evals/orbit_home/`, per-run working dirs + session dirs under `evals/orbit_runs/`), arms `control`/`evidence`, `K = 3` reps; provides `--analyze` (Suite-4 metrics) and `--audit` (zero galaxy/bionym tool calls in control). |
 | `evals/data/refusal_and_ambiguity.yaml` | **Create** | 40 refusal, wrong-entity, near-miss fabricated ID, ambiguity-trap, and positive-control inputs. |
 | `evals/data/tree_of_life_corpus.yaml` | **Create** | 63 valid genes (`7 clades × 3 info-density tiers × 3 genes`) with `expected_taxid`, `expected_symbol_or_locus`, `clade`, `info_tier`, and `deep_subset: true|false` (21-gene balanced subset). |
 | `evals/data/ask_stratified_panel.yaml` | **Create** | 12 targets (`3 heavily_studied` + `3 moderately_studied` + `3 understudied` shared with `tree_of_life_corpus.yaml`, plus `3 ambiguous_id` cases `ama1`, homonym, `orf1`) $\times$ 4 standardized Q1–Q4 prompts (including pre-verified absent-evidence Q4 traps). |
