@@ -40,7 +40,7 @@ INPUTS = {
         RESULTS / "20261117-004926-suite4-t0-rep2.jsonl",
         RESULTS / "20261117-140832-suite4-t0-rep3.jsonl",
     ],
-    "suite5a": [RESULTS / "20261111-suite5a-runtime.json"],
+    "suite5a": [RESULTS / "20261117-suite5a-runtime.json"],
     "suite6": [
         RESULTS / "20261113-173223-suite6-orbit.jsonl",
         RESULTS / "20261113-190826-suite6-orbit.jsonl",

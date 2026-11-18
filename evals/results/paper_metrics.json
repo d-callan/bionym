@@ -23,7 +23,7 @@
    "evals/results/20261117-140832-suite4-t0-rep3.jsonl"
   ],
   "suite5a": [
-   "evals/results/20261111-suite5a-runtime.json"
+   "evals/results/20261117-suite5a-runtime.json"
   ],
   "suite6": [
    "evals/results/20261113-173223-suite6-orbit.jsonl",
@@ -2646,6 +2646,207 @@
     },
     "jev_input_tokens_median": 4692,
     "llm_input_tokens_median": null
+   },
+   "20261111-183135-suite2-refusal.jsonl": {
+    "n": 40,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.3,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:no_match": 0.2,
+     "s2_assemblies": 0.3,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 2.3,
+     "s4_annotate": 2.3,
+     "s5_expression": 12.7,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 464,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-183511-suite2-refusal-rerun.jsonl": {
+    "n": 40,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.0,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:no_match": 0.0,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 2.3,
+     "s4_annotate": 2.3,
+     "s5_expression": 82.4,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 464,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-185123-suite2-refusal-r2.jsonl": {
+    "n": 40,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.0,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:ambiguous": 0.0,
+     "s1_resolve:no_match": 0.0,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 1.1,
+     "s4_annotate": 2.0,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 4.7,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 451,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-202416-suite3a-tol.jsonl": {
+    "n": 17,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 40.2,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.8,
+     "s1_resolve:no_match": 0.1,
+     "s2_assemblies": 0.3,
+     "s3_orthologs": 17.4,
+     "s3_orthologs:no_data": 2.0,
+     "s4_annotate": 1.9,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 9.6,
+     "s6_remap": 2.3
+    },
+    "jev_input_tokens_median": 3132,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-203626-suite3a-tol.jsonl": {
+    "n": 28,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 42.4,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.3,
+     "s1_resolve:no_match": 0.1,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 5.8,
+     "s3_orthologs:no_data": 1.5,
+     "s4_annotate": 1.6,
+     "s4_annotate:no_uniprot": 0.6,
+     "s4_annotate:no_uniprot_match": 1.0,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 29.5,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 6650,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-213107-suite3a-tol.jsonl": {
+    "n": 63,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 44.2,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.4,
+     "s2_assemblies": 0.0,
+     "s2_assemblies:no_taxon": 0.0,
+     "s3_orthologs": 9.3,
+     "s3_orthologs:no_data": 1.2,
+     "s4_annotate": 1.5,
+     "s4_annotate:no_uniprot": 0.8,
+     "s4_annotate:no_uniprot_match": 1.2,
+     "s5_expression": 3.6,
+     "s5_expression:no_data": 18.3,
+     "s6_remap": 0.4
+    },
+    "jev_input_tokens_median": 14889,
+    "llm_input_tokens_median": 0
+   },
+   "20261112-030650-suite3b-tol.jsonl": {
+    "n": 21,
+    "modes": [
+     "full"
+    ],
+    "wall_s_median": 177.5,
+    "stage_s_median": {
+     "proposals": 23.9,
+     "s0_classify": 0.0,
+     "s1_resolve": 0.2,
+     "s2_assemblies": 0.0,
+     "s2_assemblies:no_taxon": 0.0,
+     "s3_orthologs": 5.2,
+     "s3_orthologs:no_data": 0.4,
+     "s4_annotate": 2.1,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 62.3,
+     "s6_remap": 0.4,
+     "summary": 9.1
+    },
+    "jev_input_tokens_median": 131848,
+    "llm_input_tokens_median": 20093
+   },
+   "20261112-172526-suite3b-tol.jsonl": {
+    "n": 9,
+    "modes": [
+     "full"
+    ],
+    "wall_s_median": 22.1,
+    "stage_s_median": {
+     "proposals": 0.1,
+     "s0_classify": 0.0,
+     "s1_resolve": 0.1,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 6.9,
+     "s3_orthologs:no_data": 1.7,
+     "s4_annotate": 1.0,
+     "s4_annotate:no_uniprot": 0.6,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 2.9,
+     "s6_remap": 0.0,
+     "summary": 0.0
+    },
+    "jev_input_tokens_median": 136975,
+    "llm_input_tokens_median": 0
+   },
+   "20261112-180323-suite3b-tol.jsonl": {
+    "n": 21,
+    "modes": [
+     "full"
+    ],
+    "wall_s_median": 25.5,
+    "stage_s_median": {
+     "proposals": 9.5,
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s2_assemblies": 0.0,
+     "s2_assemblies:no_taxon": 0.0,
+     "s3_orthologs": 4.2,
+     "s3_orthologs:no_data": 0.4,
+     "s4_annotate": 1.7,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 2.5,
+     "s5_expression:no_data": 3.5,
+     "s6_remap": 0.0,
+     "summary": 8.0
+    },
+    "jev_input_tokens_median": 136975,
+    "llm_input_tokens_median": 4555
    }
   }
  },
