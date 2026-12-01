@@ -15,3 +15,7 @@ node_modules/
 .coverage
 coverage.xml
 htmlcov/
+evals/.cache/
+# isolated pi/agent HOME for orbit eval runs — contains auth tokens,
+# session dirs and web-search caches; evidence is in results/ + orbit_pack_index.json
+evals/orbit_home/

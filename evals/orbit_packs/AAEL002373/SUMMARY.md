@@ -1,0 +1,30 @@
+# BioNym evidence pack: AAEL002373
+
+- query: `AAEL002373`
+- outcome: **resolved**
+- nodes: 122  edges: 148
+
+## Verified claims
+
+1. LOC5574467 is a protein-coding gene in the mosquito Aedes aegypti, encoding protein XP_001655129.2 from transcript XM_001655079.2.
+   > LOC5574467 -has_protein-> XP_001655129.2 (1.00) …   LOC5574467 -has_transcript-> XM_001655079.2 (1.00) …   LOC5574467 -in_organism-> Aedes aegypti (1.00)
+2. LOC5574467 is also known by the gene symbol AAEL002373 and the UniProt accession Q17IF8.
+   > AAEL002373 -is_a-> gene_symbol (1.00) …   AAEL002373 -same_as-> LOC5574467 (1.00)   AAEL002373 -same_as-> Q17IF8 (1.00)
+3. LOC5574467 is located on chromosome NC_035108.1.
+   > LOC5574467 -located_on-> NC_035108.1 (1.00)
+4. LOC5574467 is annotated in and present on the reference genome assembly GCF_002204515.2 (AaegL5.0).
+   > LOC5574467 -annotated_in-> GCF_002204515.2 (1.00) …   LOC5574467 -in_assembly-> GCF_002204515.2 (1.00) …   GCF_002204515.2 -related_assembly-> AaegL5.0 (1.00)
+5. The genome assembly GCF_002204515.2 has multiple related assemblies representing different Aedes aegypti strains and populations, including AaegL3, AaegL5.0, and various regional assemblies.
+   > GCF_002204515.2 -related_assembly-> AaegL5.0 (1.00)   GCF_002204515.2 -related_assembly-> IBAB_Aaeg_KPA_1.0 (1.00)   GCF_002204515.2 -related_assembly-> IBAB_Aaeg_KOR_1.0 (1.00)   GCF_002204515.2 -related_assembly-> idAedAegy2.AaegTH.pri1.0 (1.00)   GCF_002204515.2 -related_assembly-> idAedAegy1.AaegNmex.pri1.0 (1.00)   GCF_002204515.2 -related_assembly-> CU_AaegROCK_1.0 (1.00)   GCF_002204515.2 -related_assembly-> Aaf_Bf05_pri1.0 (1.00)   GCF_002204515.2 -related_assembly-> ASM2165391v1 (1.00)   GCF_002204515.2 -related_assembly-> ASM1404971v1 (1.00)   GCF_002204515.2 -related_assembly-> idAedAegy1.AaegNmex.alt1.0 (1.00)   GCF_002204515.2 -related_assembly-> idAedAegy2.AaegTH.alt1.0 (1.00)   GCF_002204515.2 -related_assembly-> Aaf_Bf05_alt1.0 (1.00)   GCF_002204515.2 -related_assembly-> AaegL3 (1.00)   GCF_002204515.2 -related_assembly-> AaegL3 (1.00)   GCF_002204515.2 -related_assembly-> ASM101488v1 (1.00)
+6. LOC5574467 was identified in a study of the Aedes aegypti neurotranscriptome, suggesting a role in neural function.
+   > LOC5574467 -cited_in-> The neurotranscriptome of the Aedes aegypti mosquito. (1.00)
+7. LOC5574467 (Q17IF8) has orthologs across a wide range of insect species, including multiple Aedes aegypti proteins (D6WTG7, D6WPL5, D6WTH2, D6WTH1, D6WTH6, D6WTH0, D6WTG9, D6WTH5, D6WTG6, D6WTH4), Drosophila proteins (FBpp0262299, FBpp0137393, B4NBI2, B3M4Q7), Heliconius melpomene (HMEL017593), and other insect species.
+   > Q17IF8 -ortholog_of-> A0AAJ7FUS5 (1.00)   Q17IF8 -ortholog_of-> A0A067QLU2 (1.00)   Q17IF8 -ortholog_of-> Q7KV34 (1.00)   Q17IF8 -ortholog_of-> FBpp0262299 (1.00)   Q17IF8 -ortholog_of-> FBpp0137393 (1.00)   Q17IF8 -ortholog_of-> A0AAJ7RV11 (1.00)   Q17IF8 -ortholog_of-> D6WTG7 (1.00)   Q17IF8 -ortholog_of-> A0A0L0BQ72 (1.00)   Q17IF8 -ortholog_of-> D6WPL5 (1.00)   Q17IF8 -ortholog_of-> D6WTH2 (1.00)   Q17IF8 -ortholog_of-> XP_011059620.1 (1.00)   Q17IF8 -ortholog_of-> N6UN11 (1.00)   Q17IF8 -ortholog_of-> B4NBI2 (1.00)   Q17IF8 -ortholog_of-> B3M4Q7 (1.00)   Q17IF8 -ortholog_of-> D6WTH5 (1.00)   Q17IF8 -ortholog_of-> D6WTH1 (1.00)   Q17IF8 -ortholog_of-> D6WTG6 (1.00)   Q17IF8 -ortholog_of-> DBIP009460-PA (1.00)   Q17IF8 -ortholog_of-> D6WTH6 (1.00)   Q17IF8 -ortholog_of-> D6WTH4 (1.00)   Q17IF8 -ortholog_of-> D6WTH0 (1.00)   Q17IF8 -ortholog_of-> XP_049697230.1 (1.00)   Q17IF8 -ortholog_of-> XP_046868048.1 (1.00)   Q17IF8 -ortholog_of-> HMEL017593 (1.00)   Q17IF8 -ortholog_of-> D6WTG9 (1.00)   Q17IF8 -ortholog_of-> N6TRQ2 (1.00)   Q17IF8 -ortholog_of-> XP_017121875.1 (1.00)   Q17IF8 -ortholog_of-> XP_049701041.1 (1.00)   Q17IF8 -ortholog_of-> XP_026493300.1 (1.00)   Q17IF8 -ortholog_of-> A0A9C6X4S5 (1.00)   Q17IF8 -ortholog_of-> XP_021192672.2 (1.00)   Q17IF8 -ortholog_of-> A0A8B8I8P0 (1.00)   Q17IF8 -ortholog_of-> N6TI75 (1.00)   Q17IF8 -ortholog_of-> XP_021195493.2 (1.00)   Q17IF8 -ortholog_of-> XP_021192671.2 (1.00)   Q17IF8 -ortholog_of-> XP_021192666.2 (1.00)   Q17IF8 -ortholog_of-> XP_049705777.1 (1.00)   Q17IF8 -ortholog_of-> N6UGG9 (1.00)   Q17IF8 -ortholog_of-> A0A6J1TF76 (1.00)   Q17IF8 -ortholog_of-> A0A6J1SWP3 (1.00)   Q17IF8 -ortholog_of-> A0A9J7MM49 (1.00)   Q17IF8 -ortholog_of-> PSI00011942.1.CDS.1 (1.00)   Q17IF8 -ortholog_of-> XP_021187403.2 (1.00)   Q17IF8 -ortholog_of-> A0A9J7M4A6 (1.00)   Q17IF8 -ortholog_of-> C3XQE8 (1.00)   Q17IF8 -ortholog_of-> BL10272_evm0 (1.00)   Q17IF8 -ortholog_of-> A0A8R1W824 (1.00)   Q17IF8 -ortholog_of-> C3ZGB3 (1.00)   Q17IF8 -ortholog_of-> E9HWJ1 (1.00)   Q17IF8 -ortholog_of-> BL63537_cuf3 (1.00)   Q17IF8 -ortholog_of-> C3YZ21 (1.00)   Q17IF8 -ortholog_of-> C3ZVG1 (1.00)   Q17IF8 -ortholog_of-> A0A9J7LK51 (1.00)   Q17IF8 -ortholog_of-> A0A6A0GVV8 (1.00)
+8. The orthologs of LOC5574467 include proteins from multiple mosquito species, indicating conservation across the Culicidae family.
+   > Q17IF8 -ortholog_of-> XP_011059620.1 (1.00) …   Q17IF8 -ortholog_of-> XP_049697230.1 (1.00)   Q17IF8 -ortholog_of-> XP_046868048.1 (1.00) …   Q17IF8 -ortholog_of-> XP_017121875.1 (1.00)   Q17IF8 -ortholog_of-> XP_049701041.1 (1.00)   Q17IF8 -ortholog_of-> XP_026493300.1 (1.00) …   Q17IF8 -ortholog_of-> XP_021192672.2 (1.00) …   Q17IF8 -ortholog_of-> XP_021195493.2 (1.00)   Q17IF8 -ortholog_of-> XP_021192671.2 (1.00)   Q17IF8 -ortholog_of-> XP_021192666.2 (1.00)   Q17IF8 -ortholog_of-> XP_049705777.1 (1.00) …   Q17IF8 -ortholog_of-> XP_021187403.2 (1.00)
+9. No specific molecular function or biological process has been annotated for LOC5574467 beyond its identification in the Aedes aegypti neurotranscriptome.
+   > LOC5574467 -cited_in-> The neurotranscriptome of the Aedes aegypti mosquito. (1.00)
+10. No tissue-specific expression pattern beyond neural tissue has been documented for LOC5574467.
+   > LOC5574467 -cited_in-> The neurotranscriptome of the Aedes aegypti mosquito. (1.00)
+
+Full evidence graph: `graph.json` in this directory (nodes with attrs, edges with evidence/confidence).

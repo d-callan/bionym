@@ -41,7 +41,11 @@ class NcbiClient:
         # Parallel resolver fetches can call _get from several threads;
         # the lock keeps _last_request updates + pacing atomic.
         self._throttle_lock = threading.Lock()
-        self._min_interval = 0.1 if self.api_key else 0.34  # 10/s vs 3/s
+        # NCBI's nominal caps (10/s keyed, 3/s unkeyed) are enforced on a
+        # sliding window that is stricter than the nominal rate — sustained
+        # request *starts* at exactly 10/s still 429 under bursts. Pacing
+        # below the cap (~8/s, ~2.5/s) keeps retries from amplifying it.
+        self._min_interval = 0.12 if self.api_key else 0.4
         self._retmax = 20
         self._cache = None
         if cache_dir:
@@ -374,6 +378,18 @@ class NcbiClient:
             "symbol": g.get("symbol"),
             "description": g.get("description"),
             "locus_tag": g.get("locus_tag"),
+            "aliases": [
+                x
+                for x in [
+                    *(g.get("other_designations") or []),
+                    g.get("old_symbol"),
+                    g.get("old_locus_tag"),
+                    (g.get("nomenclature_authority") or {}).get("identifier"),
+                    *(g.get("ensembl_gene_ids") or []),
+                    *(g.get("omim_ids") or []),
+                ]
+                if x is not None
+            ],
             "tax_id": g.get("tax_id"),
             "organism": g.get("taxname"),
             "assembly_accession": assemblies[0] if assemblies else None,
@@ -397,7 +413,9 @@ class NcbiClient:
             "symbol": r.get("name"),
             "description": r.get("description"),
             "locus_tag": None,
-            "aliases": r.get("otheraliases"),
+            "aliases": [
+                x for x in (r.get("otheraliases"), r.get("otherids")) if x
+            ],
             "tax_id": (r.get("organism") or {}).get("taxid"),
             "organism": (r.get("organism") or {}).get("scientificname"),
             "assembly_accession": None,
@@ -529,17 +547,20 @@ class NcbiClient:
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
 
-        with self._throttle_lock:
-            wait = self._min_interval - (time.monotonic() - self._last_request)
-            if wait > 0:
-                time.sleep(wait)
-            self._last_request = time.monotonic()
-
         # Transient failures retry 3x, then propagate: a dropped connection
         # or 429/5xx must NOT degrade to "no records" — that would fabricate
         # a "refused" outcome or a graph silently missing enrichment. Only
         # genuine non-200 *answers* (404 etc.) degrade to empty.
+        #
+        # Pacing is per *attempt*, not per call: a 429-retry that skipped
+        # the throttle races other threads' paced requests, keeping the
+        # combined rate over NCBI's sliding window and cascading 429s.
         for attempt in range(3):
+            with self._throttle_lock:
+                wait = self._min_interval - (time.monotonic() - self._last_request)
+                if wait > 0:
+                    time.sleep(wait)
+                self._last_request = time.monotonic()
             try:
                 resp = self._http.get(url, params=params, timeout=self.timeout)
                 if resp.status_code == 429 or resp.status_code >= 500:

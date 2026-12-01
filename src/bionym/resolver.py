@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
@@ -21,7 +22,7 @@ from .clients.uniprot import UniProtClient
 from .clients.veupathdb import VEuPathDBClient
 from .evidence import Evidence
 from .graph import Edge, KnowledgeGraph, Node, NodeType
-from .jev import JevClient, JevError
+from .jev import JevClient, JevError, JevQuotaError
 from .llm import LlmClient
 from . import __version__, proposals
 from .species import same_species, species_key
@@ -87,13 +88,38 @@ def _exact_id_matches(
     out = []
     for r in records:
         ids = [r.get(f) for f in _ID_FIELDS]
-        ids += [
-            a.get("alias") if isinstance(a, dict) else a
-            for a in r.get("aliases") or []
-        ]
+        ids += _alias_tokens(r.get("aliases"))
         if any(str(i).lower() == q for i in ids if i):
             out.append(r)
     return out
+
+
+def _alias_tokens(value: Any) -> list[str]:
+    """Flatten an `aliases` field into comparable ID tokens.
+
+    Sources disagree on shape: VEuPathDB gives dicts or strings, NCBI
+    esummary packs `otheraliases`/`otherids` as *strings* — iterating a
+    string yields characters, silently killing exact match on curated
+    cross-DB IDs (Suite 3A: WBGene/VectorBase IDs refused). `"DB:id"`
+    forms yield both the full token and the bare id, so a bare-ID input
+    matches while the bare DB name alone never can.
+    """
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        return _alias_tokens(value.get("alias"))
+    if isinstance(value, str):
+        out = []
+        for tok in re.split(r"[,;|\s]+", value):
+            if not tok:
+                continue
+            out.append(tok)
+            if ":" in tok:
+                out.append(tok.rsplit(":", 1)[-1])
+        return out
+    if not isinstance(value, (list, tuple)):
+        return [str(value)]
+    return [t for item in value for t in _alias_tokens(item)]
 
 
 def _version_supersedes(source_acc: str, acc: str) -> bool:
@@ -181,6 +207,10 @@ class Resolver:
         summarize: bool = False,
         propose: bool = True,
     ) -> KnowledgeGraph:
+        # Usage is sliced per resolve() call — a reused Resolver must not
+        # report cumulative totals across every gene it has resolved.
+        jev_start = len(self.jev.usage_log)
+        llm_start = len(self.llm.usage_log)
         graph = KnowledgeGraph(
             metadata={
                 "input": identifier,
@@ -243,6 +273,8 @@ class Resolver:
             if summarize:
                 try:
                     self.summarize(graph, match)
+                except JevQuotaError:
+                    raise
                 except JevError as e:  # best-effort inside resolve
                     log.warning("summary verification failed: %s", e)
                 graph.mark_stage("summary")
@@ -250,9 +282,15 @@ class Resolver:
         # resolved = S1 found a real record; refused = classify found
         # no gene match (wrong namespace, garbage id, unknown entity)
         graph.metadata["outcome"] = "resolved" if match else "refused"
+        jev_log = self.jev.usage_log[jev_start:]
         graph.metadata["jev_usage"] = {
-            "total": self.jev.total_usage(),
-            "by_stage": self.jev.usage_log,
+            "total": self.jev.total_usage(jev_log),
+            "by_stage": jev_log,
+        }
+        llm_log = self.llm.usage_log[llm_start:]
+        graph.metadata["llm_usage"] = {
+            "total": self.llm.total_usage(llm_log),
+            "by_stage": llm_log,
         }
         return graph
 
@@ -296,6 +334,10 @@ class Resolver:
                 batch = self.jev.ask(
                     state_fn(chunk), questions_fn(chunk), stage=stage
                 )
+            except JevQuotaError:
+                # Out of budget — degrade-by-skip would fabricate
+                # wrong answers and burn remaining calls. Propagate.
+                raise
             except JevError as e:
                 log.warning("%s chunk %d failed: %s", stage, start, e)
                 batch = {}
@@ -365,10 +407,48 @@ class Resolver:
             graph.mark_stage("s1_resolve:no_match")
             return None
 
+        # esearch hits lack report fields (locus_tag, assembly_accessions,
+        # gene_groups) that exact-ID matching and JEV arbitration both
+        # need — a lone rpoD record vs input "b3067" is unverifiable
+        # without the tag (live finding: locus-tag inputs got refused).
+        # Enrich every candidate once here so _exact_id_matches can see
+        # locus tags and the JEV pool carries real fields.
+        def _report(rec):
+            if rec.get("source") == "ncbi_eutils" and rec.get("gene_id"):
+                return self.ncbi.gene_by_id(rec["gene_id"])
+            return [], []
+
+        for rec, (reports, rep_ev) in zip(
+            candidates, self._map(_report, candidates)
+        ):
+            evidence += rep_ev
+            if reports:
+                for k, v in reports[0].items():
+                    if k == "source":
+                        continue
+                    if isinstance(rec.get(k), list) and isinstance(v, list):
+                        rec[k] = list(dict.fromkeys(rec[k] + v))
+                    elif rec.get(k) is None:
+                        rec[k] = v
+
         # An exact identifier agreement is verified by the API itself.
         # JEV only arbitrates what the API can't settle: fuzzy single
         # hits and genuine multi-candidate ambiguity.
         exact = _exact_id_matches(identifier, candidates)
+
+        # find_gene enumerates at most _retmax records; a full-length
+        # list means the term maps to MORE genes than we can enumerate.
+        # Arbitrating a truncated pool is a coin-flip, and the downstream
+        # fan-out can die on transport errors rather than exit cleanly
+        # (Suite 2: gapdh/PMID ambiguity -> NCBI 429s). Refuse honestly
+        # instead — unless an exact hit pins the referent anyway.
+        if not exact and len(candidates) >= getattr(self.ncbi, "_retmax", 20):
+            log.warning(
+                "ambiguous: %r matches >=%d gene records, no exact hit",
+                identifier, len(candidates))
+            graph.mark_stage("s1_resolve:ambiguous")
+            return None
+
         if len(exact) == 1:
             match, confidence, probabilities = exact[0], 1.0, {}
         else:
@@ -402,18 +482,6 @@ class Resolver:
                 match = pool[int(pick)]
                 confidence = ans.get("confidence", 0.0)
                 probabilities = ans.get("probabilities", {})
-
-        # esummary hits lack report fields (locus_tag, assembly_accessions,
-        # gene_groups) that the VEuPathDB bridge and S6 need — merge the
-        # full Datasets record once here so every downstream consumer sees
-        # them. `source` stays ncbi_eutils: the hit came from esearch.
-        if match.get("source") == "ncbi_eutils" and match.get("gene_id"):
-            reports, rep_ev = self.ncbi.gene_by_id(match["gene_id"])
-            evidence += rep_ev
-            if reports:
-                for k, v in reports[0].items():
-                    if k != "source" and match.get(k) is None:
-                        match[k] = v
 
         self._materialize_gene(gene_node, match, confidence, probabilities, evidence, graph)
         self._bridge_veupathdb(gene_node.id, match, evidence, graph)
@@ -2151,6 +2219,8 @@ class Resolver:
                     },
                     stage="proposals",
                 )
+            except JevQuotaError:
+                raise
             except JevError as e:
                 log.warning("proposal verify failed for %s: %s",
                             it["node"], e)
@@ -2257,10 +2327,12 @@ class Resolver:
 
         def _work(
             it: dict[str, Any],
-        ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], int]:
+        ) -> tuple[
+            list[dict[str, Any]], dict[str, dict[str, Any]], int, str
+        ]:
             """value fetch + LLM + JEV verify for one dataset -> (props,
-            answers, n_rows). Runs in a worker thread — all network calls,
-            no graph mutation."""
+            answers, n_rows, data_text). Runs in a worker thread — all
+            network calls, no graph mutation."""
             dsid = it["node"].split(":", 1)[1]
             rows = values.get(dsid)
             if rows is None and symbol:
@@ -2269,7 +2341,7 @@ class Resolver:
                 )
                 values[dsid] = rows
             if not rows:
-                return [], {}, 0
+                return [], {}, 0, ""
             node = graph.nodes.get(it["node"])
             meta = {
                 "label": node.label if node else it["node"],
@@ -2289,13 +2361,13 @@ class Resolver:
                 log.warning(
                     "LLM data proposal failed for %s: %s", it["node"], e
                 )
-                return [], {}, 0
+                return [], {}, 0, ""
             props = [
                 {"node": it["node"], "kind": "dataset", **p}
                 for p in proposals.parse(content, units, default="claim")
             ]
             if not props:
-                return [], {}, 0
+                return [], {}, 0, data_text
             try:
                 answers = self.jev.ask(
                     proposals.build_data_state(meta, data_text, props),
@@ -2307,18 +2379,29 @@ class Resolver:
                     },
                     stage="data_proposals",
                 )
+            except JevQuotaError:
+                raise
             except JevError as e:
                 log.warning(
                     "data proposal verify failed for %s: %s",
                     it["node"], e,
                 )
-                return [], {}, 0
-            return props, answers, len(rows)
+                return [], {}, 0, data_text
+            return props, answers, len(rows), data_text
 
         datasets = [it for it in keep if it["kind"] == "dataset"]
         with ThreadPoolExecutor(max_workers=self.proposal_concurrency) as ex:
             results = list(ex.map(_work, datasets))
-        for it, (props, answers, n_rows) in zip(datasets, results):
+        for it, (props, answers, n_rows, data_text) in zip(
+            datasets, results
+        ):
+            # keep the serialized rows on the node: every claim quote
+            # below is verbatim from this text, so it must be findable
+            # from the graph alone (provenance; the quote audit's source
+            # corpus is node attrs).
+            node = graph.nodes.get(it["node"])
+            if node is not None and data_text:
+                node.attrs["values_text"] = data_text
             for i, p in enumerate(props):
                 ans = answers.get(f"prop_{i}") or {}
                 if not ans:

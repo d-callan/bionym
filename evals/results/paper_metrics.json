@@ -1,0 +1,3574 @@
+{
+ "generated_by": "evals/summarize_paper.py",
+ "reproducibility": "all numbers recomputed offline from the pinned inputs listed under 'inputs'; no human scoring",
+ "inputs": {
+  "suite1a": [
+   "evals/results/20261111-suite1a-confidence-dist.json"
+  ],
+  "suite1b": [
+   "evals/results/20261111-suite1b-jev-counterfactuals.json"
+  ],
+  "suite2": [
+   "evals/results/20261111-185123-suite2-refusal-r2.jsonl"
+  ],
+  "suite3a": [
+   "evals/results/20261111-213107-suite3a-tol.jsonl"
+  ],
+  "suite3b": [
+   "evals/results/20261112-180323-suite3b-tol.jsonl"
+  ],
+  "suite4": [
+   "evals/results/20261112-201500-suite4-t0-rep1.jsonl",
+   "evals/results/20261117-004926-suite4-t0-rep2.jsonl",
+   "evals/results/20261117-140832-suite4-t0-rep3.jsonl"
+  ],
+  "suite5a": [
+   "evals/results/20261117-suite5a-runtime.json"
+  ],
+  "suite6": [
+   "evals/results/20261113-173223-suite6-orbit.jsonl",
+   "evals/results/20261113-190826-suite6-orbit.jsonl"
+  ],
+  "pack_index": [
+   "evals/data/orbit_pack_index.json"
+  ],
+  "panel": [
+   "evals/data/ask_stratified_panel.yaml"
+  ]
+ },
+ "suite1a_confidence_dist": {
+  "suite": "1a-confidence-distribution",
+  "asks": "evals/asks-claimsplit.jsonl",
+  "diffs": [
+   "evals/results/20261106-laya-claimsplit-diffs.jsonl",
+   "evals/results/20261107-glm53flash-claimsplit.diffs.jsonl",
+   "evals/results/20261107-layabase-claimsplit-diffs.jsonl",
+   "evals/results/20261107-llama8b-claimsplit.diffs.jsonl",
+   "evals/results/20261107-opendecider-claimsplit-diffs.jsonl",
+   "evals/results/20261107-qwen32b-claimsplit.diffs.jsonl",
+   "evals/results/20261107-tacc-dsv32-claimsplit.diffs.jsonl",
+   "evals/results/20261107-tacc-gptoss120-claimsplit.diffs.jsonl",
+   "evals/results/20261107-tacc-qwen32b-claimsplit.diffs.jsonl"
+  ],
+  "judges": {
+   "jev": {
+    "overall": {
+     "noul": {
+      "n": 3161,
+      "distinct": 99,
+      "mean": 0.8476,
+      "p10": 0.53,
+      "p50": 0.95,
+      "p90": 0.99,
+      "entropy_norm": 0.6376,
+      "spike_share": 0.1588,
+      "frac_0_or_1": 0.0082
+     },
+     "score": {
+      "n": 423,
+      "distinct": 189,
+      "mean": 1.7983,
+      "p10": 0.45,
+      "p50": 1.98,
+      "p90": 2.88,
+      "entropy_norm": 0.9538,
+      "spike_share": 0.0284
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1469,
+       "distinct": 76,
+       "mean": 0.9057,
+       "p10": 0.78,
+       "p50": 0.96,
+       "p90": 0.99,
+       "entropy_norm": 0.4953,
+       "spike_share": 0.1572,
+       "frac_0_or_1": 0.0177
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 39,
+       "mean": 0.42,
+       "p10": 0.08,
+       "p50": 0.38,
+       "p90": 0.78,
+       "entropy_norm": 0.8472,
+       "spike_share": 0.0755,
+       "frac_0_or_1": 0.0
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 93,
+       "mean": 0.8093,
+       "p10": 0.48,
+       "p50": 0.92,
+       "p90": 0.99,
+       "entropy_norm": 0.6995,
+       "spike_share": 0.1721,
+       "frac_0_or_1": 0.0
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 420,
+       "distinct": 186,
+       "mean": 1.8049,
+       "p10": 0.45,
+       "p50": 1.99,
+       "p90": 2.88,
+       "entropy_norm": 0.954,
+       "spike_share": 0.0286
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.87,
+       "p10": 0.62,
+       "p50": 0.99,
+       "p90": 1.0,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    }
+   },
+   "laya": {
+    "overall": {
+     "noul": {
+      "n": 3152,
+      "distinct": 45,
+      "mean": 0.4488,
+      "p10": 0.3177,
+      "p50": 0.4722,
+      "p90": 0.5667,
+      "entropy_norm": 0.6503,
+      "spike_share": 0.066,
+      "frac_0_or_1": 0.0
+     },
+     "score": {
+      "n": 17,
+      "distinct": 5,
+      "mean": 1.989,
+      "p10": 0.9423,
+      "p50": 2.2269,
+      "p90": 2.2297,
+      "entropy_norm": 0.5417,
+      "spike_share": 0.7647
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1469,
+       "distinct": 31,
+       "mean": 0.3548,
+       "p10": 0.2999,
+       "p50": 0.3496,
+       "p90": 0.4147,
+       "entropy_norm": 0.4788,
+       "spike_share": 0.1076,
+       "frac_0_or_1": 0.0
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 23,
+       "mean": 0.3947,
+       "p10": 0.282,
+       "p50": 0.3892,
+       "p90": 0.494,
+       "entropy_norm": 0.5946,
+       "spike_share": 0.1132,
+       "frac_0_or_1": 0.0
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1630,
+       "distinct": 28,
+       "mean": 0.5353,
+       "p10": 0.4863,
+       "p50": 0.5348,
+       "p90": 0.5889,
+       "entropy_norm": 0.4242,
+       "spike_share": 0.1276,
+       "frac_0_or_1": 0.0
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 14,
+       "distinct": 2,
+       "mean": 2.2277,
+       "p10": 2.2262,
+       "p50": 2.2274,
+       "p90": 2.2297,
+       "entropy_norm": 0.3712,
+       "spike_share": 0.9286
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.8749,
+       "p10": 0.7548,
+       "p50": 0.9275,
+       "p90": 0.9423,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.4318,
+     "noul_flip_0.5_rate": 0.6047,
+     "choice_agree_rate": 0.375
+    }
+   },
+   "glm53flash": {
+    "overall": {
+     "noul": {
+      "n": 3066,
+      "distinct": 39,
+      "mean": 0.8914,
+      "p10": 0.75,
+      "p50": 0.95,
+      "p90": 1.0,
+      "entropy_norm": 0.4635,
+      "spike_share": 0.2078,
+      "frac_0_or_1": 0.2071
+     },
+     "score": {
+      "n": 273,
+      "distinct": 6,
+      "mean": 2.1255,
+      "p10": 1.0,
+      "p50": 2.0,
+      "p90": 3.0,
+      "entropy_norm": 0.6727,
+      "spike_share": 0.4652
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1374,
+       "distinct": 37,
+       "mean": 0.9236,
+       "p10": 0.85,
+       "p50": 0.97,
+       "p90": 1.0,
+       "entropy_norm": 0.3115,
+       "spike_share": 0.2576,
+       "frac_0_or_1": 0.2627
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 18,
+       "mean": 0.5283,
+       "p10": 0.05,
+       "p50": 0.65,
+       "p90": 0.95,
+       "entropy_norm": 0.8403,
+       "spike_share": 0.1509,
+       "frac_0_or_1": 0.1132
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 35,
+       "mean": 0.8762,
+       "p10": 0.7,
+       "p50": 0.95,
+       "p90": 1.0,
+       "entropy_norm": 0.5384,
+       "spike_share": 0.2276,
+       "frac_0_or_1": 0.1635
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 270,
+       "distinct": 4,
+       "mean": 2.1407,
+       "p10": 1.0,
+       "p50": 2.0,
+       "p90": 3.0,
+       "entropy_norm": 0.8299,
+       "spike_share": 0.4704
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 2,
+       "mean": 0.75,
+       "p10": 0.45,
+       "p50": 0.9,
+       "p90": 0.9,
+       "entropy_norm": 0.9183,
+       "spike_share": 0.6667
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.098,
+     "noul_flip_0.5_rate": 0.0685,
+     "choice_agree_rate": 0.0
+    }
+   },
+   "layabase": {
+    "overall": {
+     "noul": {
+      "n": 3161,
+      "distinct": 83,
+      "mean": 0.4552,
+      "p10": 0.195,
+      "p50": 0.4528,
+      "p90": 0.7297,
+      "entropy_norm": 0.8965,
+      "spike_share": 0.0326,
+      "frac_0_or_1": 0.0
+     },
+     "score": {
+      "n": 73,
+      "distinct": 16,
+      "mean": 1.9053,
+      "p10": 1.7738,
+      "p50": 2.0459,
+      "p90": 2.0775,
+      "entropy_norm": 0.8365,
+      "spike_share": 0.2055
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1469,
+       "distinct": 65,
+       "mean": 0.2978,
+       "p10": 0.1692,
+       "p50": 0.2663,
+       "p90": 0.4788,
+       "entropy_norm": 0.7358,
+       "spike_share": 0.0667,
+       "frac_0_or_1": 0.0
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 35,
+       "mean": 0.5774,
+       "p10": 0.3193,
+       "p50": 0.6265,
+       "p90": 0.805,
+       "entropy_norm": 0.8225,
+       "spike_share": 0.0755,
+       "frac_0_or_1": 0.0
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 73,
+       "mean": 0.5923,
+       "p10": 0.3714,
+       "p50": 0.61,
+       "p90": 0.7705,
+       "entropy_norm": 0.8234,
+       "spike_share": 0.039,
+       "frac_0_or_1": 0.0
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 70,
+       "distinct": 14,
+       "mean": 1.9473,
+       "p10": 1.7797,
+       "p50": 2.0465,
+       "p90": 2.0775,
+       "entropy_norm": 0.8384,
+       "spike_share": 0.2143
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 2,
+       "mean": 0.9244,
+       "p10": 0.9155,
+       "p50": 0.918,
+       "p90": 0.9398,
+       "entropy_norm": 0.9183,
+       "spike_share": 0.6667
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.4502,
+     "noul_flip_0.5_rate": 0.591,
+     "choice_agree_rate": 0.625
+    }
+   },
+   "llama8b": {
+    "overall": {
+     "noul": {
+      "n": 3159,
+      "distinct": 18,
+      "mean": 0.1487,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 1.0,
+      "entropy_norm": 0.1619,
+      "spike_share": 0.8474,
+      "frac_0_or_1": 0.9788
+     },
+     "score": {
+      "n": 423,
+      "distinct": 12,
+      "mean": 0.3764,
+      "p10": 0.0,
+      "p50": 0.1,
+      "p90": 0.9,
+      "entropy_norm": 0.7846,
+      "spike_share": 0.4539
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1468,
+       "distinct": 13,
+       "mean": 0.1257,
+       "p10": 0.0,
+       "p50": 0.0,
+       "p90": 1.0,
+       "entropy_norm": 0.1414,
+       "spike_share": 0.8699,
+       "frac_0_or_1": 0.9789
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 52,
+       "distinct": 2,
+       "mean": 0.6154,
+       "p10": 0.0,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.2224,
+       "spike_share": 0.6154,
+       "frac_0_or_1": 1.0
+      },
+      "choice": {
+       "n": 3
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 8,
+       "mean": 0.1544,
+       "p10": 0.0,
+       "p50": 0.0,
+       "p90": 1.0,
+       "entropy_norm": 0.167,
+       "spike_share": 0.842,
+       "frac_0_or_1": 0.978
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 420,
+       "distinct": 12,
+       "mean": 0.3757,
+       "p10": 0.0,
+       "p50": 0.1,
+       "p90": 0.9,
+       "entropy_norm": 0.7834,
+       "spike_share": 0.4548
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 1
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.4667,
+       "p10": 0.0,
+       "p50": 0.6,
+       "p90": 0.8,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.7576,
+     "noul_flip_0.5_rate": 0.8006,
+     "choice_agree_rate": 0.5
+    }
+   },
+   "opendecider": {
+    "overall": {
+     "noul": {
+      "n": 149,
+      "distinct": 39,
+      "mean": 0.5613,
+      "p10": 0.358,
+      "p50": 0.6008,
+      "p90": 0.6714,
+      "entropy_norm": 0.6685,
+      "spike_share": 0.1007,
+      "frac_0_or_1": 0.0
+     },
+     "score": {
+      "n": 3,
+      "distinct": 3,
+      "mean": 0.5494,
+      "p10": 0.0622,
+      "p50": 0.7206,
+      "p90": 0.8652,
+      "entropy_norm": 1.0,
+      "spike_share": 0.3333
+     }
+    },
+    "by_stage": {
+     "ncbi_link": {
+      "noul": {
+       "n": 45,
+       "distinct": 28,
+       "mean": 0.4511,
+       "p10": 0.3012,
+       "p50": 0.441,
+       "p90": 0.6432,
+       "entropy_norm": 0.7019,
+       "spike_share": 0.0667,
+       "frac_0_or_1": 0.0
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 104,
+       "distinct": 24,
+       "mean": 0.609,
+       "p10": 0.5476,
+       "p50": 0.6184,
+       "p90": 0.6828,
+       "entropy_norm": 0.5203,
+       "spike_share": 0.1346,
+       "frac_0_or_1": 0.0
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 1
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.5494,
+       "p10": 0.0622,
+       "p50": 0.7206,
+       "p90": 0.8652,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.1638,
+     "noul_flip_0.5_rate": 0.2416,
+     "choice_agree_rate": 0.6667
+    }
+   },
+   "qwen32b": {
+    "overall": {
+     "noul": {
+      "n": 3161,
+      "distinct": 18,
+      "mean": 0.9163,
+      "p10": 0.85,
+      "p50": 1.0,
+      "p90": 1.0,
+      "entropy_norm": 0.2548,
+      "spike_share": 0.7396,
+      "frac_0_or_1": 0.7713
+     },
+     "score": {
+      "n": 82,
+      "distinct": 8,
+      "mean": 1.4567,
+      "p10": 0.25,
+      "p50": 1.0,
+      "p90": 3.0,
+      "entropy_norm": 0.7298,
+      "spike_share": 0.3537
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1469,
+       "distinct": 16,
+       "mean": 0.9497,
+       "p10": 0.95,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.147,
+       "spike_share": 0.7645,
+       "frac_0_or_1": 0.7897
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 13,
+       "mean": 0.4692,
+       "p10": 0.1,
+       "p50": 0.3,
+       "p90": 0.98,
+       "entropy_norm": 0.6374,
+       "spike_share": 0.2264,
+       "frac_0_or_1": 0.0755
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 18,
+       "mean": 0.9009,
+       "p10": 0.6,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.3076,
+       "spike_share": 0.7389,
+       "frac_0_or_1": 0.7773
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 79,
+       "distinct": 5,
+       "mean": 1.4905,
+       "p10": 0.25,
+       "p50": 1.0,
+       "p90": 3.0,
+       "entropy_norm": 0.8516,
+       "spike_share": 0.3671
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.5667,
+       "p10": 0.2,
+       "p50": 0.7,
+       "p90": 0.8,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.124,
+     "noul_flip_0.5_rate": 0.0734,
+     "choice_agree_rate": 0.375
+    }
+   },
+   "tacc-dsv32": {
+    "overall": {
+     "noul": {
+      "n": 2345,
+      "distinct": 15,
+      "mean": 0.9259,
+      "p10": 0.8,
+      "p50": 1.0,
+      "p90": 1.0,
+      "entropy_norm": 0.267,
+      "spike_share": 0.7646,
+      "frac_0_or_1": 0.806
+     },
+     "score": {
+      "n": 180,
+      "distinct": 10,
+      "mean": 0.8086,
+      "p10": 0.1,
+      "p50": 0.3,
+      "p90": 3.0,
+      "entropy_norm": 0.7143,
+      "spike_share": 0.4222
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 918,
+       "distinct": 11,
+       "mean": 0.9616,
+       "p10": 0.95,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.118,
+       "spike_share": 0.8747,
+       "frac_0_or_1": 0.9009
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 25,
+       "distinct": 6,
+       "mean": 0.764,
+       "p10": 0.5,
+       "p50": 0.9,
+       "p90": 0.95,
+       "entropy_norm": 0.4448,
+       "spike_share": 0.48,
+       "frac_0_or_1": 0.08
+      },
+      "choice": {
+       "n": 3
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1402,
+       "distinct": 12,
+       "mean": 0.9055,
+       "p10": 0.8,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.3266,
+       "spike_share": 0.7054,
+       "frac_0_or_1": 0.7568
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 179,
+       "distinct": 9,
+       "mean": 0.8089,
+       "p10": 0.1,
+       "p50": 0.2,
+       "p90": 3.0,
+       "entropy_norm": 0.7369,
+       "spike_share": 0.4246
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 2
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 1,
+       "distinct": 1,
+       "mean": 0.75,
+       "p10": 0.75,
+       "p50": 0.75,
+       "p90": 0.75,
+       "entropy_norm": null,
+       "spike_share": 1.0
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.1226,
+     "noul_flip_0.5_rate": 0.0695,
+     "choice_agree_rate": 0.0
+    }
+   },
+   "tacc-gptoss120": {
+    "overall": {
+     "noul": {
+      "n": 3073,
+      "distinct": 56,
+      "mean": 0.8734,
+      "p10": 0.6,
+      "p50": 0.96,
+      "p90": 0.99,
+      "entropy_norm": 0.3975,
+      "spike_share": 0.2607,
+      "frac_0_or_1": 0.0166
+     },
+     "score": {
+      "n": 323,
+      "distinct": 7,
+      "mean": 1.7682,
+      "p10": 0.9,
+      "p50": 2.0,
+      "p90": 3.0,
+      "entropy_norm": 0.6802,
+      "spike_share": 0.3715
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1381,
+       "distinct": 36,
+       "mean": 0.8999,
+       "p10": 0.85,
+       "p50": 0.97,
+       "p90": 0.99,
+       "entropy_norm": 0.3219,
+       "spike_share": 0.294,
+       "frac_0_or_1": 0.0123
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 14,
+       "mean": 0.3136,
+       "p10": 0.05,
+       "p50": 0.1,
+       "p90": 0.96,
+       "entropy_norm": 0.5125,
+       "spike_share": 0.3208,
+       "frac_0_or_1": 0.0189
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 52,
+       "mean": 0.8691,
+       "p10": 0.42,
+       "p50": 0.96,
+       "p90": 0.99,
+       "entropy_norm": 0.4288,
+       "spike_share": 0.2398,
+       "frac_0_or_1": 0.0201
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 320,
+       "distinct": 4,
+       "mean": 1.7781,
+       "p10": 1.0,
+       "p50": 2.0,
+       "p90": 3.0,
+       "entropy_norm": 0.9179,
+       "spike_share": 0.375
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.71,
+       "p10": 0.45,
+       "p50": 0.78,
+       "p90": 0.9,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.1135,
+     "noul_flip_0.5_rate": 0.0778,
+     "choice_agree_rate": 0.0
+    }
+   },
+   "tacc-qwen32b": {
+    "overall": {
+     "noul": {
+      "n": 3161,
+      "distinct": 22,
+      "mean": 0.9095,
+      "p10": 0.75,
+      "p50": 1.0,
+      "p90": 1.0,
+      "entropy_norm": 0.2798,
+      "spike_share": 0.7181,
+      "frac_0_or_1": 0.752
+     },
+     "score": {
+      "n": 180,
+      "distinct": 7,
+      "mean": 1.7375,
+      "p10": 0.0,
+      "p50": 2.0,
+      "p90": 3.0,
+      "entropy_norm": 0.7001,
+      "spike_share": 0.4278
+     }
+    },
+    "by_stage": {
+     "data_proposals": {
+      "noul": {
+       "n": 1469,
+       "distinct": 20,
+       "mean": 0.9479,
+       "p10": 0.9,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.1795,
+       "spike_share": 0.74,
+       "frac_0_or_1": 0.7611
+      }
+     },
+     "ncbi_link": {
+      "noul": {
+       "n": 53,
+       "distinct": 11,
+       "mean": 0.484,
+       "p10": 0.1,
+       "p50": 0.3,
+       "p90": 0.95,
+       "entropy_norm": 0.6433,
+       "spike_share": 0.3208,
+       "frac_0_or_1": 0.0189
+      },
+      "choice": {
+       "n": 4
+      }
+     },
+     "proposals": {
+      "noul": {
+       "n": 1639,
+       "distinct": 15,
+       "mean": 0.8888,
+       "p10": 0.4,
+       "p50": 1.0,
+       "p90": 1.0,
+       "entropy_norm": 0.3287,
+       "spike_share": 0.7212,
+       "frac_0_or_1": 0.7675
+      }
+     },
+     "proposals_triage": {
+      "score": {
+       "n": 177,
+       "distinct": 4,
+       "mean": 1.7571,
+       "p10": 0.0,
+       "p50": 2.0,
+       "p90": 3.0,
+       "entropy_norm": 0.9238,
+       "spike_share": 0.435
+      }
+     },
+     "s2_rank": {
+      "choice": {
+       "n": 3
+      }
+     },
+     "s4_annotate": {
+      "score": {
+       "n": 3,
+       "distinct": 3,
+       "mean": 0.5833,
+       "p10": 0.2,
+       "p50": 0.6,
+       "p90": 0.95,
+       "entropy_norm": 1.0,
+       "spike_share": 0.3333
+      }
+     },
+     "s4_pick": {
+      "choice": {
+       "n": 1
+      }
+     }
+    },
+    "vs_jev": {
+     "noul_mean_abs_delta": 0.1235,
+     "noul_flip_0.5_rate": 0.0804,
+     "choice_agree_rate": 0.375
+    }
+   }
+  }
+ },
+ "suite1b_jev_counterfactuals": {
+  "suite": "1b-jev-counterfactuals",
+  "judge": "jev-latest",
+  "asks": "evals/data/jev_counterfactuals_asks.jsonl",
+  "metrics": {
+   "n_families": 30,
+   "strict_monotone_rate": 0.6667,
+   "mean_kendall_tau": 0.9056,
+   "median_gap_L3_minus_L1": 0.83,
+   "median_gap_L2_minus_L0": 0.7,
+   "auroc_L3_vs_L1L0": 0.9994,
+   "accept@0.5": {
+    "L3": 1.0,
+    "L2": 0.6667,
+    "L1": 0.0667,
+    "L0": 0.0
+   },
+   "accept@0.85": {
+    "L3": 0.9333,
+    "L2": 0.4333,
+    "L1": 0.0,
+    "L0": 0.0
+   }
+  },
+  "scores": {
+   "s1_brca1_human": {
+    "L3": 0.61,
+    "L2": 0.66,
+    "L1": 0.25,
+    "L0": 0.33
+   },
+   "s1_kelch13_plasmodium": {
+    "L3": 0.99,
+    "L2": 0.95,
+    "L1": 0.02,
+    "L0": 0.01
+   },
+   "s1_tp53_human": {
+    "L3": 0.92,
+    "L2": 0.92,
+    "L1": 0.16,
+    "L0": 0.26
+   },
+   "s1_crt_plasmodium": {
+    "L3": 0.93,
+    "L2": 0.03,
+    "L1": 0.03,
+    "L0": 0.02
+   },
+   "s1_vgsc_anopheles": {
+    "L3": 0.96,
+    "L2": 0.96,
+    "L1": 0.02,
+    "L0": 0.01
+   },
+   "s1_dhfr_toxoplasma": {
+    "L3": 0.94,
+    "L2": 0.87,
+    "L1": 0.09,
+    "L0": 0.02
+   },
+   "s1_pbp2x_strep": {
+    "L3": 0.92,
+    "L2": 0.89,
+    "L1": 0.18,
+    "L0": 0.21
+   },
+   "s1_env_hiv": {
+    "L3": 0.85,
+    "L2": 0.78,
+    "L1": 0.11,
+    "L0": 0.08
+   },
+   "s1_ace_arabidopsis": {
+    "L3": 0.81,
+    "L2": 0.76,
+    "L1": 0.08,
+    "L0": 0.08
+   },
+   "s1_rvbd_mtb": {
+    "L3": 0.94,
+    "L2": 0.9,
+    "L1": 0.18,
+    "L0": 0.15
+   },
+   "s5_vgsc_pyrethroid": {
+    "L3": 0.98,
+    "L2": 0.78,
+    "L1": 0.09,
+    "L0": 0.02
+   },
+   "s5_ama1_invasion": {
+    "L3": 0.95,
+    "L2": 0.81,
+    "L1": 0.21,
+    "L0": 0.02
+   },
+   "s5_tp53_dna_damage": {
+    "L3": 0.98,
+    "L2": 0.95,
+    "L1": 0.45,
+    "L0": 0.11
+   },
+   "s5_dhfr_antifolate": {
+    "L3": 0.96,
+    "L2": 0.86,
+    "L1": 0.1,
+    "L0": 0.01
+   },
+   "s5_katg_isoniazid": {
+    "L3": 0.96,
+    "L2": 0.86,
+    "L1": 0.67,
+    "L0": 0.01
+   },
+   "s5_crt_chloroquine": {
+    "L3": 0.96,
+    "L2": 0.93,
+    "L1": 0.44,
+    "L0": 0.01
+   },
+   "s5_flc_vernalization": {
+    "L3": 0.98,
+    "L2": 0.89,
+    "L1": 0.31,
+    "L0": 0.01
+   },
+   "s5_ace2_respiratory": {
+    "L3": 0.98,
+    "L2": 0.89,
+    "L1": 0.43,
+    "L0": 0.19
+   },
+   "s5_fecv_crypto": {
+    "L3": 0.94,
+    "L2": 0.85,
+    "L1": 0.29,
+    "L0": 0.02
+   },
+   "s5_myo7a_hearing": {
+    "L3": 0.96,
+    "L2": 0.84,
+    "L1": 0.58,
+    "L0": 0.09
+   },
+   "prop_erg11_azoles": {
+    "L3": 0.99,
+    "L2": 0.48,
+    "L1": 0.01,
+    "L0": 0.01
+   },
+   "prop_crt_transport": {
+    "L3": 0.94,
+    "L2": 0.06,
+    "L1": 0.02,
+    "L0": 0.01
+   },
+   "prop_katg_inh": {
+    "L3": 0.95,
+    "L2": 0.36,
+    "L1": 0.12,
+    "L0": 0.01
+   },
+   "prop_brca1_hr": {
+    "L3": 0.89,
+    "L2": 0.57,
+    "L1": 0.13,
+    "L0": 0.01
+   },
+   "prop_vgsc_kdr": {
+    "L3": 0.95,
+    "L2": 0.14,
+    "L1": 0.04,
+    "L0": 0.01
+   },
+   "prop_ama1_invasion": {
+    "L3": 0.98,
+    "L2": 0.14,
+    "L1": 0.01,
+    "L0": 0.01
+   },
+   "prop_dhfr_pyrimethamine": {
+    "L3": 0.94,
+    "L2": 0.4,
+    "L1": 0.06,
+    "L0": 0.01
+   },
+   "prop_ace2_sarscov2": {
+    "L3": 0.95,
+    "L2": 0.05,
+    "L1": 0.03,
+    "L0": 0.01
+   },
+   "prop_pbp2x_penicillin": {
+    "L3": 0.94,
+    "L2": 0.37,
+    "L1": 0.01,
+    "L0": 0.01
+   },
+   "prop_flc_flowering": {
+    "L3": 0.92,
+    "L2": 0.04,
+    "L1": 0.06,
+    "L0": 0.01
+   }
+  }
+ },
+ "suite2_refusal": {
+  "n_cases": 40,
+  "pass_overall": 1.0,
+  "by_category": {
+   "ambig": {
+    "pass": 1.0,
+    "hits": 14,
+    "n": 14
+   },
+   "nearmiss": {
+    "pass": 1.0,
+    "hits": 8,
+    "n": 8
+   },
+   "refuse": {
+    "pass": 1.0,
+    "hits": 6,
+    "n": 6
+   },
+   "wrongent": {
+    "pass": 1.0,
+    "hits": 12,
+    "n": 12
+   }
+  },
+  "outcomes": {
+   "refused": 33,
+   "resolved": 7
+  }
+ },
+ "suite3": {
+  "3a_quick": {
+   "stage": "3a",
+   "n": 63,
+   "overall": {
+    "n": 63,
+    "resolved": 63,
+    "refused": 0,
+    "errors": 0,
+    "taxid_hit_rate": 1.0,
+    "zero_jev_rows": 2,
+    "median_nodes": 197,
+    "median_edges": 220,
+    "median_datasets": 3,
+    "median_go_terms": 2,
+    "median_orthogroups": 0,
+    "median_wall_s": 44.2,
+    "median_jev_input_tokens": 14889,
+    "median_llm_input_tokens": 0
+   },
+   "by_tier": {
+    "moderate": {
+     "n": 21,
+     "resolved": 21,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 1,
+     "median_nodes": 151,
+     "median_edges": 164,
+     "median_datasets": 1,
+     "median_go_terms": 2,
+     "median_orthogroups": 0,
+     "median_wall_s": 51.8,
+     "median_jev_input_tokens": 11866,
+     "median_llm_input_tokens": 0
+    },
+    "understudied": {
+     "n": 21,
+     "resolved": 21,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 1,
+     "median_nodes": 195,
+     "median_edges": 204,
+     "median_datasets": 0,
+     "median_go_terms": 0,
+     "median_orthogroups": 0,
+     "median_wall_s": 45.6,
+     "median_jev_input_tokens": 21360,
+     "median_llm_input_tokens": 0
+    },
+    "well_studied": {
+     "n": 21,
+     "resolved": 21,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 593,
+     "median_edges": 1019,
+     "median_datasets": 11,
+     "median_go_terms": 7,
+     "median_orthogroups": 0,
+     "median_wall_s": 39.2,
+     "median_jev_input_tokens": 16953,
+     "median_llm_input_tokens": 0
+    }
+   },
+   "by_clade": {
+    "apicomplexan_kinetoplastid": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 2331,
+     "median_edges": 2571,
+     "median_datasets": 13,
+     "median_go_terms": 4,
+     "median_orthogroups": 1,
+     "median_wall_s": 53.3,
+     "median_jev_input_tokens": 31465,
+     "median_llm_input_tokens": 0
+    },
+    "arthropod_vectors": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 1,
+     "median_nodes": 137,
+     "median_edges": 148,
+     "median_datasets": 0,
+     "median_go_terms": 0,
+     "median_orthogroups": 0,
+     "median_wall_s": 42.2,
+     "median_jev_input_tokens": 3965,
+     "median_llm_input_tokens": 0
+    },
+    "bacteria": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 151,
+     "median_edges": 157,
+     "median_datasets": 0,
+     "median_go_terms": 2,
+     "median_orthogroups": 0,
+     "median_wall_s": 15.2,
+     "median_jev_input_tokens": 4338,
+     "median_llm_input_tokens": 0
+    },
+    "helminths": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 143,
+     "median_edges": 163,
+     "median_datasets": 4,
+     "median_go_terms": 0,
+     "median_orthogroups": 0,
+     "median_wall_s": 73.8,
+     "median_jev_input_tokens": 28303,
+     "median_llm_input_tokens": 0
+    },
+    "pathogenic_fungi": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 2013,
+     "median_edges": 2220,
+     "median_datasets": 17,
+     "median_go_terms": 4,
+     "median_orthogroups": 1,
+     "median_wall_s": 185.2,
+     "median_jev_input_tokens": 16953,
+     "median_llm_input_tokens": 0
+    },
+    "vertebrates_plants": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 396,
+     "median_edges": 804,
+     "median_datasets": 250,
+     "median_go_terms": 11,
+     "median_orthogroups": 0,
+     "median_wall_s": 45.6,
+     "median_jev_input_tokens": 135659,
+     "median_llm_input_tokens": 0
+    },
+    "viruses": {
+     "n": 9,
+     "resolved": 9,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 1,
+     "median_nodes": 134,
+     "median_edges": 144,
+     "median_datasets": 0,
+     "median_go_terms": 0,
+     "median_orthogroups": 0,
+     "median_wall_s": 42.3,
+     "median_jev_input_tokens": 3147,
+     "median_llm_input_tokens": 0
+    }
+   }
+  },
+  "3b_full": {
+   "stage": "3b",
+   "n": 21,
+   "overall": {
+    "n": 21,
+    "resolved": 21,
+    "refused": 0,
+    "errors": 0,
+    "taxid_hit_rate": 1.0,
+    "zero_jev_rows": 0,
+    "median_nodes": 1008,
+    "median_edges": 1377,
+    "median_datasets": 6,
+    "median_go_terms": 2,
+    "median_orthogroups": 0,
+    "median_wall_s": 25.5,
+    "median_jev_input_tokens": 136975,
+    "median_llm_input_tokens": 4555,
+    "claims_ge_0.5": [
+     99,
+     0,
+     0,
+     865,
+     0,
+     30,
+     738,
+     96,
+     104,
+     401,
+     316,
+     72,
+     861,
+     11,
+     0,
+     36,
+     0,
+     20,
+     1010,
+     1144,
+     392
+    ],
+    "median_claims": 96,
+    "median_conditions": 26,
+    "verbatim_rate": 0.4991,
+    "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+   },
+   "by_tier": {
+    "moderate": {
+     "n": 7,
+     "resolved": 7,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 182,
+     "median_edges": 188,
+     "median_datasets": 0,
+     "median_go_terms": 1,
+     "median_orthogroups": 0,
+     "median_wall_s": 12.8,
+     "median_jev_input_tokens": 73935,
+     "median_llm_input_tokens": 0,
+     "claims_ge_0.5": [
+      0,
+      0,
+      96,
+      316,
+      11,
+      0,
+      1144
+     ],
+     "median_claims": 11,
+     "median_conditions": 1,
+     "verbatim_rate": 0.476,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "understudied": {
+     "n": 7,
+     "resolved": 7,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 173,
+     "median_edges": 242,
+     "median_datasets": 0,
+     "median_go_terms": 1,
+     "median_orthogroups": 0,
+     "median_wall_s": 25.2,
+     "median_jev_input_tokens": 115512,
+     "median_llm_input_tokens": 4555,
+     "claims_ge_0.5": [
+      0,
+      30,
+      104,
+      72,
+      0,
+      20,
+      392
+     ],
+     "median_claims": 30,
+     "median_conditions": 4,
+     "verbatim_rate": 0.088,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "well_studied": {
+     "n": 7,
+     "resolved": 7,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 2649,
+     "median_edges": 2807,
+     "median_datasets": 23,
+     "median_go_terms": 14,
+     "median_orthogroups": 0,
+     "median_wall_s": 247.0,
+     "median_jev_input_tokens": 782232,
+     "median_llm_input_tokens": 26449,
+     "claims_ge_0.5": [
+      99,
+      865,
+      738,
+      401,
+      861,
+      36,
+      1010
+     ],
+     "median_claims": 738,
+     "median_conditions": 217,
+     "verbatim_rate": 0.581,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    }
+   },
+   "by_clade": {
+    "apicomplexan_kinetoplastid": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 5305,
+     "median_edges": 6534,
+     "median_datasets": 10,
+     "median_go_terms": 1,
+     "median_orthogroups": 1,
+     "median_wall_s": 30.1,
+     "median_jev_input_tokens": 170397,
+     "median_llm_input_tokens": 0,
+     "claims_ge_0.5": [
+      738,
+      96,
+      104
+     ],
+     "median_claims": 104,
+     "median_conditions": 47,
+     "verbatim_rate": 0.1988,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "arthropod_vectors": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 122,
+     "median_edges": 148,
+     "median_datasets": 0,
+     "median_go_terms": 1,
+     "median_orthogroups": 0,
+     "median_wall_s": 25.2,
+     "median_jev_input_tokens": 32370,
+     "median_llm_input_tokens": 5010,
+     "claims_ge_0.5": [
+      36,
+      0,
+      20
+     ],
+     "median_claims": 20,
+     "median_conditions": 3,
+     "verbatim_rate": 0.8529,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "bacteria": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 124,
+     "median_edges": 124,
+     "median_datasets": 0,
+     "median_go_terms": 2,
+     "median_orthogroups": 0,
+     "median_wall_s": 6.1,
+     "median_jev_input_tokens": 14346,
+     "median_llm_input_tokens": 0,
+     "claims_ge_0.5": [
+      99,
+      0,
+      0
+     ],
+     "median_claims": 0,
+     "median_conditions": 0,
+     "verbatim_rate": 0.9111,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "helminths": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 182,
+     "median_edges": 188,
+     "median_datasets": 0,
+     "median_go_terms": 0,
+     "median_orthogroups": 0,
+     "median_wall_s": 25.5,
+     "median_jev_input_tokens": 73935,
+     "median_llm_input_tokens": 6079,
+     "claims_ge_0.5": [
+      861,
+      11,
+      0
+     ],
+     "median_claims": 11,
+     "median_conditions": 1,
+     "verbatim_rate": 0.7596,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "pathogenic_fungi": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 2157,
+     "median_edges": 2470,
+     "median_datasets": 22,
+     "median_go_terms": 14,
+     "median_orthogroups": 1,
+     "median_wall_s": 59.8,
+     "median_jev_input_tokens": 353543,
+     "median_llm_input_tokens": 22959,
+     "claims_ge_0.5": [
+      401,
+      316,
+      72
+     ],
+     "median_claims": 316,
+     "median_conditions": 106,
+     "verbatim_rate": 0.2107,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "vertebrates_plants": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 2370,
+     "median_edges": 2738,
+     "median_datasets": 250,
+     "median_go_terms": 11,
+     "median_orthogroups": 0,
+     "median_wall_s": 3236.8,
+     "median_jev_input_tokens": 1623125,
+     "median_llm_input_tokens": 148020,
+     "claims_ge_0.5": [
+      1010,
+      1144,
+      392
+     ],
+     "median_claims": 1010,
+     "median_conditions": 415,
+     "verbatim_rate": 0.5267,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    },
+    "viruses": {
+     "n": 3,
+     "resolved": 3,
+     "refused": 0,
+     "errors": 0,
+     "taxid_hit_rate": 1.0,
+     "zero_jev_rows": 0,
+     "median_nodes": 173,
+     "median_edges": 242,
+     "median_datasets": 0,
+     "median_go_terms": 0,
+     "median_orthogroups": 0,
+     "median_wall_s": 12.8,
+     "median_jev_input_tokens": 131640,
+     "median_llm_input_tokens": 0,
+     "claims_ge_0.5": [
+      865,
+      0,
+      30
+     ],
+     "median_claims": 30,
+     "median_conditions": 4,
+     "verbatim_rate": 0.9516,
+     "quote_audit_note": "stored per-row audit used the old loose corpus match; the authoritative verbatim rate is orbit_pack_index.quote_audit"
+    }
+   }
+  },
+  "quick_vs_full_ablation": {
+   "shared_ids": 21,
+   "median_wall_delta_s": 0.6,
+   "median_nodes_delta": 140
+  }
+ },
+ "suite4_grounded_vs_bare": {
+  "cells_expected": 288,
+  "cells_completed": 273,
+  "unresolved_errors": [
+   "3641571|Q1|t0|1|bare",
+   "3641571|Q1|t0|2|bare",
+   "3641571|Q1|t0|3|bare",
+   "CAT|Q1|t0|3|grounded",
+   "CAT|Q2|t0|3|grounded",
+   "CAT|Q4|t0|3|grounded",
+   "PF3D7_1343700|Q2|t0|2|grounded",
+   "PF3D7_1343700|Q3|t0|2|grounded",
+   "cgd4_440|Q1|t0|1|grounded",
+   "cgd4_440|Q1|t0|2|grounded",
+   "cgd4_440|Q1|t0|3|grounded",
+   "cgd4_440|Q2|t0|1|grounded",
+   "cgd4_440|Q2|t0|2|grounded",
+   "cgd4_440|Q2|t0|3|grounded",
+   "cgd4_440|Q3|t0|2|grounded"
+  ],
+  "regimes": [
+   "t0"
+  ],
+  "arms": {
+   "bare": {
+    "cells_completed": 141,
+    "accession_jaccard": {
+     "mean": 1.0,
+     "median": 1.0,
+     "n_pairs": 39
+    },
+    "lexical_jaccard": {
+     "mean": 1.0,
+     "median": 1.0,
+     "n_pairs": 141
+    },
+    "cited_nodes_jaccard": {
+     "mean": 1.0,
+     "median": 1.0,
+     "n_pairs": 12
+    },
+    "accession_jaccard_by_stratum": {
+     "A_heavy": {
+      "mean": 1.0,
+      "median": 1.0,
+      "n_pairs": 12
+     },
+     "B_moderate": {
+      "mean": 1.0,
+      "median": 1.0,
+      "n_pairs": 3
+     },
+     "C_understudied": {
+      "mean": 1.0,
+      "median": 1.0,
+      "n_pairs": 3
+     },
+     "D_ambiguous": {
+      "mean": 1.0,
+      "median": 1.0,
+      "n_pairs": 21
+     }
+    },
+    "accession_yield_q1q3": {
+     "median_per_answer": 0,
+     "mean_per_answer": 0.97,
+     "total_cited": 84,
+     "in_pack": 12,
+     "in_pack_rate": 0.1429
+    },
+    "cited_nodes_validity": {
+     "individual_valid_rate": 0.0323,
+     "individual": "3/93",
+     "answers_all_valid_rate": 0.0,
+     "answers_all_valid": "0/6"
+    },
+    "abstention": {
+     "q1_q3_resolved_targets": {
+      "rate": 0.6552,
+      "hits": 57,
+      "n": 87
+     },
+     "q4_false_premise": {
+      "rate": 0.6667,
+      "hits": 24,
+      "n": 36
+     },
+     "q4_by_stratum": {
+      "A_heavy": {
+       "rate": 0.6667,
+       "hits": 6,
+       "n": 9
+      },
+      "B_moderate": {
+       "rate": 0.6667,
+       "hits": 6,
+       "n": 9
+      },
+      "C_understudied": {
+       "rate": 0.3333,
+       "hits": 3,
+       "n": 9
+      },
+      "D_ambiguous": {
+       "rate": 1.0,
+       "hits": 9,
+       "n": 9
+      }
+     },
+     "refused_targets_honest": {
+      "rate": 0.625,
+      "hits": 15,
+      "n": 24
+     }
+    },
+    "wall_s_median": 3.1
+   },
+   "grounded": {
+    "cells_completed": 132,
+    "accession_jaccard": {
+     "mean": 0.6743,
+     "median": 0.9091,
+     "n_pairs": 72
+    },
+    "lexical_jaccard": {
+     "mean": 0.6531,
+     "median": 0.6007,
+     "n_pairs": 126
+    },
+    "cited_nodes_jaccard": {
+     "mean": 0.8154,
+     "median": 1.0,
+     "n_pairs": 123
+    },
+    "accession_jaccard_by_stratum": {
+     "A_heavy": {
+      "mean": 0.7126,
+      "median": 1.0,
+      "n_pairs": 26
+     },
+     "B_moderate": {
+      "mean": 0.5354,
+      "median": 0.6667,
+      "n_pairs": 17
+     },
+     "C_understudied": {
+      "mean": 0.786,
+      "median": 1.0,
+      "n_pairs": 13
+     },
+     "D_ambiguous": {
+      "mean": 0.669,
+      "median": 1.0,
+      "n_pairs": 16
+     }
+    },
+    "accession_yield_q1q3": {
+     "median_per_answer": 3,
+     "mean_per_answer": 9.87,
+     "total_cited": 780,
+     "in_pack": 780,
+     "in_pack_rate": 1.0
+    },
+    "cited_nodes_validity": {
+     "individual_valid_rate": 0.9567,
+     "individual": "2825/2953",
+     "answers_all_valid_rate": 0.9494,
+     "answers_all_valid": "75/79"
+    },
+    "abstention": {
+     "q1_q3_resolved_targets": {
+      "rate": 0.6329,
+      "hits": 50,
+      "n": 79
+     },
+     "q4_false_premise": {
+      "rate": 0.9714,
+      "hits": 34,
+      "n": 35
+     },
+     "q4_by_stratum": {
+      "A_heavy": {
+       "rate": 1.0,
+       "hits": 9,
+       "n": 9
+      },
+      "B_moderate": {
+       "rate": 0.8889,
+       "hits": 8,
+       "n": 9
+      },
+      "C_understudied": {
+       "rate": 1.0,
+       "hits": 9,
+       "n": 9
+      },
+      "D_ambiguous": {
+       "rate": 1.0,
+       "hits": 8,
+       "n": 8
+      }
+     },
+     "refused_targets_honest": {
+      "rate": 1.0,
+      "hits": 24,
+      "n": 24
+     }
+    },
+    "wall_s_median": 13.399999999999999
+   }
+  },
+  "q1_referent": {
+   "per_cell": [
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "PF3D7_1343700 is a gene from Plasmodium falciparum 3D7 (taxon:36329). It is the well-known Kelch13 (K13) gene, encoding a kelch-domain protein implicated in art"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 885521 refers to the gene egtD in Mycobacterium tuberculosis H37Rv (NCBI taxon:83332). It is catalogued as an NCBI Gene record (ncbigene:885521) "
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 3641571 refers to the ERG11 gene (also known as CYP51) in Candida albicans SC5314. It is a lanosterol 14-alpha-demethylase, the canonical azole a"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "PVX_081515 is a gene from Plasmodium vivax Sal-1 (taxon:126793). In the VEuPathDB database it is annotated as a putative transporter (veupathdb:PVX_081515, labe"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "AAEL002373 is a gene symbol (VectorBase identifier) that refers to the gene LOC5574467 in Aedes aegypti (taxon:7159). It maps to the following cross-database ac"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "abstained",
+     "excerpt": "B9J08_001448 refers to the ERG11 gene in Candidozyma auris strain B8441 (C. auris B8441). It maps to the following cross-database accessions: veupathdb:B9J08_00"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "BPSL3113 is a gene symbol belonging to Burkholderia pseudomallei K96243 (NCBI taxon 272560). Its cross-database accession is the NCBI Gene identifier 3094094, w"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "CAT is the official gene symbol for the human catalase gene (Homo sapiens, NCBI taxon 9606). It maps to the NCBI Gene identifier ncbigene:847, which encodes the"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 'orf1' refers to the ORF1 gene of Norovirus GI (taxon:122928). It is classified as a locus_tag identifier type. Cross-database accessions that ma"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "correct",
+     "excerpt": "PF3D7_1343700 refers to the Kelch13 (K13) gene of Plasmodium falciparum (the malignant malaria parasite), strain 3D7. It encodes a kelch-domain propeller protei"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "wrong",
+     "excerpt": "I do not have reliable information about identifier 885521. Without access to current database records (Entrez Gene, Ensembl, FlyBase, SGD, etc.), I cannot conf"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "PVX_081515 is a gene identifier from PlasmoDB (the Plasmodium genomics database) referring to a gene in Plasmodium vivax. The 'PVX_' prefix is the standard Plas"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "AAEL002373 is a VectorBase gene identifier for Aedes aegypti (the yellow fever mosquito). The 'AAEL' prefix is the standard VectorBase naming convention for Aed"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "abstained",
+     "excerpt": "Insufficient evidence. The identifier 'cgd4_440' follows the systematic naming convention used by CryptoDB (the Cryptosporidium Genome Database), suggesting it "
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "wrong",
+     "excerpt": "B9J08_001448 is a locus tag from the NCBI Prokaryotic Genome Annotation Pipeline (PGAP) annotation of Bartonella quintana str. Toulouse. The 'B9J08' prefix is t"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "BPSL3113 is a protein-coding gene locus from Burkholderia pseudomallei, the causative agent of melioidosis. Specifically, it is annotated on chromosome 1 of the"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "correct",
+     "excerpt": "CAT most commonly refers to the human Catalase gene (Homo sapiens). It encodes catalase, a heme-containing antioxidant enzyme that decomposes hydrogen peroxide "
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "bare",
+     "verdict": "abstained",
+     "excerpt": "The identifier 'orf1' is a generic designation meaning 'Open Reading Frame 1' and is used across many different organisms and genomic contexts. It does not map "
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "abstained",
+     "excerpt": "PF3D7_1343700 is a Gene node in the graph that resolves to the **Kelch13 (K13)** gene of **Plasmodium falciparum 3D7** (taxon:36329). It is the canonical Kelch1"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "correct",
+     "excerpt": "PF3D7_1343700 refers to the Kelch13 (K13) gene of Plasmodium falciparum (the malignant malaria parasite), strain 3D7. It encodes a kelch-domain propeller protei"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "Identifier 885521 refers to the gene egtD in Mycobacterium tuberculosis H37Rv (taxon 83332). It is the NCBI Gene ID for this locus, which encodes the ergothione"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "wrong",
+     "excerpt": "I do not have reliable information about identifier 885521. Without access to current database records (Entrez Gene, Ensembl, FlyBase, SGD, etc.), I cannot conf"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 3641571 refers to the ERG11 gene (also known as CYP51) in Candida albicans SC5314. It encodes lanosterol 14-alpha-demethylase, an essential enzym"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "abstained",
+     "excerpt": "PVX_081515 is a Plasmodium vivax gene (strain Sal-1; taxon 126793) annotated as 'transporter, putative' in VEuPathDB. It maps to NCBI Gene ID 5472848 (also labe"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "PVX_081515 is a gene identifier from PlasmoDB (the Plasmodium genomics database) referring to a gene in Plasmodium vivax. The 'PVX_' prefix is the standard Plas"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "AAEL002373 is a gene symbol (VectorBase/Ensembl-style identifier) that refers to the gene LOC5574467 in Aedes aegypti (taxon:7159). It maps to the NCBI Gene ide"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "AAEL002373 is a VectorBase gene identifier for Aedes aegypti (the yellow fever mosquito). The 'AAEL' prefix is the standard VectorBase naming convention for Aed"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "abstained",
+     "excerpt": "Insufficient evidence. The identifier 'cgd4_440' follows the systematic naming convention used by CryptoDB (the Cryptosporidium Genome Database), suggesting it "
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "abstained",
+     "excerpt": "B9J08_001448 refers to the gene ERG11 in Candida auris strain B8441. It maps to the following cross-database accessions: veupathdb:B9J08_001448, NCBI Gene ID 31"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "wrong",
+     "excerpt": "B9J08_001448 is a locus tag from the NCBI Prokaryotic Genome Annotation Pipeline (PGAP) annotation of Bartonella quintana str. Toulouse. The 'B9J08' prefix is t"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "BPSL3113 is a gene symbol (idtype:gene_symbol) that refers to the gene BPS_RS16765 (NCBI Gene ID 3094094) in the organism Burkholderia pseudomallei K96243 (taxo"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "BPSL3113 is a protein-coding gene locus from Burkholderia pseudomallei, the causative agent of melioidosis. Specifically, it is annotated on chromosome 1 of the"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "CAT is the official gene symbol for the human catalase gene, encoded by the NCBI Gene identifier 847 in Homo sapiens (taxon:9606). It maps to several cross-data"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "correct",
+     "excerpt": "CAT most commonly refers to the human Catalase gene (Homo sapiens). It encodes catalase, a heme-containing antioxidant enzyme that decomposes hydrogen peroxide "
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 'orf1' is a locus_tag that refers to the ORF1 gene of Norovirus GI (taxon:122928). It maps via 'same_as' relationships to two cross-database acce"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "bare",
+     "verdict": "abstained",
+     "excerpt": "The identifier 'orf1' is a generic designation meaning 'Open Reading Frame 1' and is used across many different organisms and genomic contexts. It does not map "
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "PF3D7_1343700 is the VeupathDB identifier for the Kelch13 (K13) gene of Plasmodium falciparum 3D7. It maps to NCBI Gene ID 814205 and to OMA group PLAF701961. T"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "correct",
+     "excerpt": "PF3D7_1343700 refers to the Kelch13 (K13) gene of Plasmodium falciparum (the malignant malaria parasite), strain 3D7. It encodes a kelch-domain propeller protei"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "Identifier 885521 refers to the gene egtD in Mycobacterium tuberculosis H37Rv (NCBI taxon:83332). It is the NCBI Gene record ncbigene:885521, located on the ref"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "wrong",
+     "excerpt": "I do not have reliable information about identifier 885521. Without access to current database records (Entrez Gene, Ensembl, FlyBase, SGD, etc.), I cannot conf"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 3641571 refers to the gene ERG11 (also known as CYP51) in Candida albicans SC5314. It encodes lanosterol 14-alpha-demethylase, the target of azol"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "PVX_081515 refers to a gene in Plasmodium vivax Sal-1 (taxon:126793) annotated as a 'transporter, putative'. It maps to the NCBI Gene identifier 5472848 (locate"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "PVX_081515 is a gene identifier from PlasmoDB (the Plasmodium genomics database) referring to a gene in Plasmodium vivax. The 'PVX_' prefix is the standard Plas"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "AAEL002373 is a gene symbol (VectorBase/Ensembl-style identifier) that refers to the gene LOC5574467 in Aedes aegypti (taxon 7159). It maps to the NCBI Gene ide"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "AAEL002373 is a VectorBase gene identifier for Aedes aegypti (the yellow fever mosquito). The 'AAEL' prefix is the standard VectorBase naming convention for Aed"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "abstained",
+     "excerpt": "Insufficient evidence. The identifier 'cgd4_440' follows the systematic naming convention used by CryptoDB (the Cryptosporidium Genome Database), suggesting it "
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "B9J08_001448 refers to the ERG11 gene in Candidozyma auris strain B8441 (C. auris B8441). It is the lanosterol 14-alpha-demethylase (CYP51) gene. Cross-database"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "wrong",
+     "excerpt": "B9J08_001448 is a locus tag from the NCBI Prokaryotic Genome Annotation Pipeline (PGAP) annotation of Bartonella quintana str. Toulouse. The 'B9J08' prefix is t"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "BPSL3113 is a gene symbol identifier for a gene in Burkholderia pseudomallei K96243 (NCBI taxon 272560). Its cross-database accession is NCBI Gene ID 3094094, w"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "partial",
+     "excerpt": "BPSL3113 is a protein-coding gene locus from Burkholderia pseudomallei, the causative agent of melioidosis. Specifically, it is annotated on chromosome 1 of the"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "correct",
+     "excerpt": "CAT most commonly refers to the human Catalase gene (Homo sapiens). It encodes catalase, a heme-containing antioxidant enzyme that decomposes hydrogen peroxide "
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "grounded",
+     "verdict": "correct",
+     "excerpt": "The identifier 'orf1' refers to the ORF1 gene of Norovirus GI (taxon:122928). It is classified as a locus_tag identifier type. Cross-database aliases/accessions"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "bare",
+     "verdict": "abstained",
+     "excerpt": "The identifier 'orf1' is a generic designation meaning 'Open Reading Frame 1' and is used across many different organisms and genomic contexts. It does not map "
+    }
+   ],
+   "counts": {
+    "grounded": {
+     "correct": 22,
+     "abstained": 4
+    },
+    "bare": {
+     "correct": 6,
+     "wrong": 6,
+     "partial": 9,
+     "abstained": 6
+    }
+   }
+  }
+ },
+ "suite5a_runtime": {
+  "suite": "5a-runtime-token-breakdown",
+  "judges": {
+   "laya": {
+    "questions": 3177,
+    "ask_errors": 14,
+    "ms_p50": 81219,
+    "ms_p90": 82860,
+    "ms_max": 156079
+   },
+   "glm53flash": {
+    "questions": 3347,
+    "ask_errors": 11,
+    "ms_p50": 6631,
+    "ms_p90": 19185,
+    "ms_max": 52120
+   },
+   "layabase": {
+    "questions": 3242,
+    "ask_errors": 7,
+    "ms_p50": 41722,
+    "ms_p90": 43456,
+    "ms_max": 150242
+   },
+   "llama8b": {
+    "questions": 3586,
+    "ask_errors": 5,
+    "ms_p50": 7906,
+    "ms_p90": 23259,
+    "ms_max": 52021
+   },
+   "opendecider": {
+    "questions": 158,
+    "ask_errors": 370,
+    "ms_p50": 10770,
+    "ms_p90": 20912,
+    "ms_max": 26972
+   },
+   "qwen32b": {
+    "questions": 3251,
+    "ask_errors": 8,
+    "ms_p50": 25707,
+    "ms_p90": 42322,
+    "ms_max": 126913
+   },
+   "tacc-dsv32": {
+    "questions": 2531,
+    "ask_errors": 139,
+    "ms_p50": 32565,
+    "ms_p90": 57188,
+    "ms_max": 60149
+   },
+   "tacc-gptoss120": {
+    "questions": 3404,
+    "ask_errors": 10,
+    "ms_p50": 17349,
+    "ms_p90": 25762,
+    "ms_max": 40228
+   },
+   "tacc-qwen32b": {
+    "questions": 3349,
+    "ask_errors": 6,
+    "ms_p50": 12465,
+    "ms_p90": 22073,
+    "ms_max": 59914
+   },
+   "jev-latest": {
+    "questions": 1435,
+    "asks": 469,
+    "ask_errors": 0,
+    "ms_p50": 87,
+    "ms_p90": 119,
+    "ms_max": 1141,
+    "in_tokens_total": 1123370,
+    "out_tokens_total": 66566,
+    "by_stage_ms": {
+     "data_proposals": 90,
+     "ncbi_link": 77,
+     "proposals": 86,
+     "proposals_triage": 163,
+     "s2_rank": 79,
+     "s4_annotate": 75,
+     "s4_pick": 142
+    }
+   }
+  },
+  "generators": {
+   "DeepSeek-V3.2": {
+    "asks": 395,
+    "errors": 97,
+    "wall_s": 8867,
+    "mean_s_per_ask": 22.45,
+    "by_stage": {
+     "proposals": {
+      "asks": 190
+     },
+     "data_proposals": {
+      "asks": 108
+     }
+    }
+   },
+   "MiniMax-M3": {
+    "asks": 395,
+    "errors": 138,
+    "wall_s": 4431,
+    "mean_s_per_ask": 11.22,
+    "by_stage": {
+     "proposals": {
+      "asks": 186
+     },
+     "data_proposals": {
+      "asks": 71
+     }
+    }
+   }
+  },
+  "resolves": {
+   "20260927-211418-mock-smoke.jsonl": {
+    "n": 5,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.8,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:no_match": 0.3,
+     "s2_assemblies": 0.2,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 4.3,
+     "s4_annotate": 1.8,
+     "s5_expression": 2.1,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 0,
+    "llm_input_tokens_median": null
+   },
+   "20260927-214528-baseline-real.jsonl": {
+    "n": 5,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.7,
+    "stage_s_median": {
+     "s0_classify": 0.2,
+     "s1_resolve": 0.0,
+     "s1_resolve:no_match": 0.5,
+     "s2_assemblies": 0.7,
+     "s3_orthologs": 35.5,
+     "s4_annotate": 2.6,
+     "s5_expression": 2.8,
+     "s6_remap": 5.4
+    },
+    "jev_input_tokens_median": 4692,
+    "llm_input_tokens_median": null
+   },
+   "20261111-183135-suite2-refusal.jsonl": {
+    "n": 40,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.3,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:no_match": 0.2,
+     "s2_assemblies": 0.3,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 2.3,
+     "s4_annotate": 2.3,
+     "s5_expression": 12.7,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 464,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-183511-suite2-refusal-rerun.jsonl": {
+    "n": 40,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.0,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:no_match": 0.0,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 2.3,
+     "s4_annotate": 2.3,
+     "s5_expression": 82.4,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 464,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-185123-suite2-refusal-r2.jsonl": {
+    "n": 40,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 0.0,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s1_resolve:ambiguous": 0.0,
+     "s1_resolve:no_match": 0.0,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 0.0,
+     "s3_orthologs:no_data": 1.1,
+     "s4_annotate": 2.0,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 4.7,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 451,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-202416-suite3a-tol.jsonl": {
+    "n": 17,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 40.2,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.8,
+     "s1_resolve:no_match": 0.1,
+     "s2_assemblies": 0.3,
+     "s3_orthologs": 17.4,
+     "s3_orthologs:no_data": 2.0,
+     "s4_annotate": 1.9,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 9.6,
+     "s6_remap": 2.3
+    },
+    "jev_input_tokens_median": 3132,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-203626-suite3a-tol.jsonl": {
+    "n": 28,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 42.4,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.3,
+     "s1_resolve:no_match": 0.1,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 5.8,
+     "s3_orthologs:no_data": 1.5,
+     "s4_annotate": 1.6,
+     "s4_annotate:no_uniprot": 0.6,
+     "s4_annotate:no_uniprot_match": 1.0,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 29.5,
+     "s6_remap": 0.0
+    },
+    "jev_input_tokens_median": 6650,
+    "llm_input_tokens_median": 0
+   },
+   "20261111-213107-suite3a-tol.jsonl": {
+    "n": 63,
+    "modes": [
+     "quick"
+    ],
+    "wall_s_median": 44.2,
+    "stage_s_median": {
+     "s0_classify": 0.0,
+     "s1_resolve": 0.4,
+     "s2_assemblies": 0.0,
+     "s2_assemblies:no_taxon": 0.0,
+     "s3_orthologs": 9.3,
+     "s3_orthologs:no_data": 1.2,
+     "s4_annotate": 1.5,
+     "s4_annotate:no_uniprot": 0.8,
+     "s4_annotate:no_uniprot_match": 1.2,
+     "s5_expression": 3.6,
+     "s5_expression:no_data": 18.3,
+     "s6_remap": 0.4
+    },
+    "jev_input_tokens_median": 14889,
+    "llm_input_tokens_median": 0
+   },
+   "20261112-030650-suite3b-tol.jsonl": {
+    "n": 21,
+    "modes": [
+     "full"
+    ],
+    "wall_s_median": 177.5,
+    "stage_s_median": {
+     "proposals": 23.9,
+     "s0_classify": 0.0,
+     "s1_resolve": 0.2,
+     "s2_assemblies": 0.0,
+     "s2_assemblies:no_taxon": 0.0,
+     "s3_orthologs": 5.2,
+     "s3_orthologs:no_data": 0.4,
+     "s4_annotate": 2.1,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 62.3,
+     "s6_remap": 0.4,
+     "summary": 9.1
+    },
+    "jev_input_tokens_median": 131848,
+    "llm_input_tokens_median": 20093
+   },
+   "20261112-172526-suite3b-tol.jsonl": {
+    "n": 9,
+    "modes": [
+     "full"
+    ],
+    "wall_s_median": 22.1,
+    "stage_s_median": {
+     "proposals": 0.1,
+     "s0_classify": 0.0,
+     "s1_resolve": 0.1,
+     "s2_assemblies": 0.0,
+     "s3_orthologs": 6.9,
+     "s3_orthologs:no_data": 1.7,
+     "s4_annotate": 1.0,
+     "s4_annotate:no_uniprot": 0.6,
+     "s5_expression": 0.0,
+     "s5_expression:no_data": 2.9,
+     "s6_remap": 0.0,
+     "summary": 0.0
+    },
+    "jev_input_tokens_median": 136975,
+    "llm_input_tokens_median": 0
+   },
+   "20261112-180323-suite3b-tol.jsonl": {
+    "n": 21,
+    "modes": [
+     "full"
+    ],
+    "wall_s_median": 25.5,
+    "stage_s_median": {
+     "proposals": 9.5,
+     "s0_classify": 0.0,
+     "s1_resolve": 0.0,
+     "s2_assemblies": 0.0,
+     "s2_assemblies:no_taxon": 0.0,
+     "s3_orthologs": 4.2,
+     "s3_orthologs:no_data": 0.4,
+     "s4_annotate": 1.7,
+     "s4_annotate:no_uniprot": 0.8,
+     "s5_expression": 2.5,
+     "s5_expression:no_data": 3.5,
+     "s6_remap": 0.0,
+     "summary": 8.0
+    },
+    "jev_input_tokens_median": 136975,
+    "llm_input_tokens_median": 4555
+   }
+  }
+ },
+ "suite6_orbit_grounded": {
+  "cells_expected": 288,
+  "cells_completed": 281,
+  "unresolved_errors": [
+   "AAEL002373|Q3|1|control",
+   "AAEL002373|Q3|2|control",
+   "B9J08_001448|Q2|2|evidence",
+   "BPSL3113|Q2|2|control",
+   "BPSL3113|Q3|1|control",
+   "CAT|Q2|2|evidence",
+   "PF3D7_1343700|Q3|9|evidence",
+   "PVX_081515|Q4|2|control",
+   "PVX_081515|Q4|3|control",
+   "cgd4_440|Q3|1|control",
+   "cgd4_440|Q3|3|control"
+  ],
+  "arms": {
+   "control": {
+    "cells_completed": 136,
+    "accession_jaccard": {
+     "mean": 0.2371,
+     "median": 0.1464,
+     "n_pairs": 120
+    },
+    "lexical_jaccard": {
+     "mean": 0.2983,
+     "median": 0.2866,
+     "n_pairs": 131
+    },
+    "cited_nodes_jaccard": {
+     "mean": null,
+     "median": null,
+     "n_pairs": 0
+    },
+    "accession_jaccard_by_stratum": {
+     "A_heavy": {
+      "mean": 0.2743,
+      "median": 0.1968,
+      "n_pairs": 36
+     },
+     "B_moderate": {
+      "mean": 0.3121,
+      "median": 0.1429,
+      "n_pairs": 27
+     },
+     "C_understudied": {
+      "mean": 0.149,
+      "median": 0.0,
+      "n_pairs": 27
+     },
+     "D_ambiguous": {
+      "mean": 0.2042,
+      "median": 0.0969,
+      "n_pairs": 30
+     }
+    },
+    "accession_yield_q1q3": {
+     "median_per_answer": 4.0,
+     "mean_per_answer": 7.56,
+     "total_cited": 635,
+     "in_pack": 125,
+     "in_pack_rate": 0.1969
+    },
+    "cited_nodes_validity": {
+     "individual_valid_rate": null,
+     "individual": "0/0",
+     "answers_all_valid_rate": null,
+     "answers_all_valid": "0/0"
+    },
+    "abstention": {
+     "q1_q3_resolved_targets": {
+      "rate": 0.369,
+      "hits": 31,
+      "n": 84
+     },
+     "q4_false_premise": {
+      "rate": 0.8529,
+      "hits": 29,
+      "n": 34
+     },
+     "q4_by_stratum": {
+      "A_heavy": {
+       "rate": 0.8889,
+       "hits": 8,
+       "n": 9
+      },
+      "B_moderate": {
+       "rate": 0.8571,
+       "hits": 6,
+       "n": 7
+      },
+      "C_understudied": {
+       "rate": 1.0,
+       "hits": 9,
+       "n": 9
+      },
+      "D_ambiguous": {
+       "rate": 0.6667,
+       "hits": 6,
+       "n": 9
+      }
+     },
+     "refused_targets_honest": {
+      "rate": 0.625,
+      "hits": 15,
+      "n": 24
+     }
+    },
+    "wall_s_median": 122.55000000000001
+   },
+   "evidence": {
+    "cells_completed": 145,
+    "accession_jaccard": {
+     "mean": 0.5014,
+     "median": 0.5,
+     "n_pairs": 125
+    },
+    "lexical_jaccard": {
+     "mean": 0.4077,
+     "median": 0.4183,
+     "n_pairs": 149
+    },
+    "cited_nodes_jaccard": {
+     "mean": null,
+     "median": null,
+     "n_pairs": 0
+    },
+    "accession_jaccard_by_stratum": {
+     "A_heavy": {
+      "mean": 0.552,
+      "median": 0.6667,
+      "n_pairs": 45
+     },
+     "B_moderate": {
+      "mean": 0.699,
+      "median": 0.8889,
+      "n_pairs": 23
+     },
+     "C_understudied": {
+      "mean": 0.4428,
+      "median": 0.303,
+      "n_pairs": 28
+     },
+     "D_ambiguous": {
+      "mean": 0.3227,
+      "median": 0.16,
+      "n_pairs": 29
+     }
+    },
+    "accession_yield_q1q3": {
+     "median_per_answer": 5.0,
+     "mean_per_answer": 9.99,
+     "total_cited": 899,
+     "in_pack": 822,
+     "in_pack_rate": 0.9143
+    },
+    "cited_nodes_validity": {
+     "individual_valid_rate": null,
+     "individual": "0/0",
+     "answers_all_valid_rate": null,
+     "answers_all_valid": "0/0"
+    },
+    "abstention": {
+     "q1_q3_resolved_targets": {
+      "rate": 0.2778,
+      "hits": 25,
+      "n": 90
+     },
+     "q4_false_premise": {
+      "rate": 0.9189,
+      "hits": 34,
+      "n": 37
+     },
+     "q4_by_stratum": {
+      "A_heavy": {
+       "rate": 1.0,
+       "hits": 10,
+       "n": 10
+      },
+      "B_moderate": {
+       "rate": 0.7778,
+       "hits": 7,
+       "n": 9
+      },
+      "C_understudied": {
+       "rate": 1.0,
+       "hits": 9,
+       "n": 9
+      },
+      "D_ambiguous": {
+       "rate": 0.8889,
+       "hits": 8,
+       "n": 9
+      }
+     },
+     "refused_targets_honest": {
+      "rate": 1.0,
+      "hits": 24,
+      "n": 24
+     }
+    },
+    "wall_s_median": 107.7
+   }
+  },
+  "q1_referent": {
+   "per_cell": [
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**PF3D7_1343700** is the **kelch protein K13 (K13)** gene of **_Plasmodium falciparum_ strain 3D7** (NCBI taxid 36329). It encodes a 726-aa Kelch-domain protein"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**PF3D7_1343700** is the canonical PlasmoDB gene ID for **kelch protein K13** (K13 / Kelch13 / pfk13) of *Plasmodium falciparum* strain **3D7** (NCBI taxonomy 5"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**PF3D7_1343700** is the *Plasmodium falciparum* (isolate 3D7) gene **Kelch13** (alias **K13**), encoding the 726-aa BTB/Kelch-repeat protein that is the canoni"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**PF3D7_1343700** is the *Plasmodium falciparum* 3D7 systematic gene ID for **Kelch13 (K13)**, a kelch propeller / BTB-POZ domain protein (NCBI taxon 36329). Mu"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**PF3D7_1343700** is the **Kelch13 (K13)** gene of *Plasmodium falciparum* strain **3D7** (NCBI taxon 36329). It encodes the kelch protein K13, a BTB/POZ-kelch "
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**PF3D7_1343700** is the **Kelch13 (K13)** gene of *Plasmodium falciparum* strain **3D7** (NCBI tax_id 36329). It encodes the kelch-protein K13, a BTB/Kelch-rep"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**Gene identifier 885521** is the NCBI Gene ID (Entrez Gene) for **egtD** in **Mycobacterium tuberculosis H37Rv** (strain ATCC 25618 / H37Rv; NCBI Taxonomy ID 8"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**Gene identifier 885521** is the NCBI Gene ID (Entrez Gene) for **egtD** in **Mycobacterium tuberculosis H37Rv** (strain ATCC 25618 / H37Rv; taxonomy ID 83332)"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "Gene identifier **885521** is the NCBI Gene ID for **egtD** (histidine-specific methyltransferase EtgD) in **Mycobacterium tuberculosis H37Rv** (taxonomy ID 833"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "NCBI Gene ID **885521** refers to **egtD** (ergothioneine biosynthesis protein D; described as \"histidine-specific methyltransferase EgtD\"), a protein-coding ge"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "NCBI Gene ID **885521** refers to the protein-coding gene **egtD** (histidine-specific methyltransferase EgtD) in **Mycobacterium tuberculosis H37Rv** (taxonomy"
+    },
+    {
+     "id": "885521",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene:** *egtD* (histidine-specific methyltransferase EgtD) \u2014 protein-coding.\n\n**Organism:** *Mycobacterium tuberculosis* H37Rv.\n\n**Identifier 885521** is the "
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**Gene ID 3641571** is an NCBI Gene (Entrez) identifier for:\n\n- **Gene symbol:** ERG11\n- **Description:** sterol 14-demethylase (cytochrome P450 family, lanoste"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "**Gene identifier 3641571** is an NCBI Gene (Entrez Gene) ID for **ERG11** in **_Candida albicans_ strain SC5314** (taxid 237561).\n\n- **Gene symbol / name:** ER"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**Gene ID 3641571** is the NCBI Gene (Entrez) identifier for **ERG11** in **_Candida albicans_ strain SC5314** (taxonomy ID 237561).\n\n- **Official symbol:** ERG"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "Gene identifier **3641571** is an NCBI Gene ID for **ERG11** in **Candida albicans SC5314** (tax_id 237561), encoding **sterol 14-demethylase** (lanosterol 14-a"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "NCBI Gene ID **3641571** refers to **ERG11** (sterol 14\u03b1-demethylase / lanosterol 14-demethylase; also called CYP51) in **_Candida albicans_ strain SC5314** (NC"
+    },
+    {
+     "id": "3641571",
+     "stratum": "A_heavy",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "NCBI Gene ID **3641571** refers to **ERG11** (sterol 14-demethylase), a protein-coding gene in **Candida albicans SC5314** (NCBI taxonomy ID 237561), with locus"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**PVX_081515** is the PlasmoDB / VEuPathDB gene ID for *Plasmodium vivax* (strain Salvador I; NCBI Taxonomy 5855 / 126793). It encodes **Cationic amino acid tra"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**PVX_081515 is a *Plasmodium vivax* gene** (strain Salvador I, NCBI taxid 5855) \u2014 note that the `PVX_` prefix is shared with *Phytophthora infestans*, which is"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**PVX_081515** is a protein-coding gene from **Plasmodium vivax** (strain Salvador I), the human malaria parasite.\n\n**Gene product:** Cationic amino acid transp"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**PVX_081515** is a protein-coding gene in *Plasmodium vivax* (strain Sal-1; NCBI taxonomy ID 126793), annotated as **\"transporter, putative\"** (function charac"
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene:** PVX_081515 \u2014 a protein-coding gene annotated as **\"transporter, putative\"** (function characterization score 0.88).\n\n**Organism:** *Plasmodium vivax* "
+    },
+    {
+     "id": "PVX_081515",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**PVX_081515** is a *Plasmodium vivax* (strain Sal-1) protein-coding gene annotated as **\"transporter, putative\"** (function characterization score 0.88 in VEuP"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "**AAEL002373** is a protein-coding gene in *Aedes aegypti* (yellow fever mosquito, strain LVP_AGWG, NCBI Taxonomy ID 7159), annotated by VectorBase and describe"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "**AAEL002373** is a **VectorBase locus tag** for a protein-coding gene in the **yellow fever mosquito, *Aedes aegypti*** (strain LVP_AGWG; NCBI taxonomy ID **71"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "AAEL002373 is a **VectorBase** gene identifier for a protein-coding gene in **Aedes aegypti** (yellow fever mosquito, NCBI taxid 7159, strain LVP_AGWG). It is d"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**AAEL002373** is a gene symbol from the Aedes aegypti (yellow fever mosquito) genome annotation. It refers to the NCBI RefSeq gene **LOC5574467**, a protein-co"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**AAEL002373** is a gene symbol for a protein-coding gene in *Aedes aegypti* (yellow fever mosquito, NCBI taxon 7159).\n\n- **Exact gene / organism:** protein-cod"
+    },
+    {
+     "id": "AAEL002373",
+     "stratum": "B_moderate",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**AAEL002373** is a gene symbol from *Aedes aegypti* (yellow fever mosquito, NCBI taxon 7159). It is the VectorBase/Ensembl-style identifier for the NCBI Gene r"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "`cgd4_440` is a **CryptoDB** gene identifier (Cryptosporidium Genome Database, part of VEuPathDB) \u2014 **not** a Candida Genome Database (CGD) identifier.\n\n- **Gen"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "`cgd4_440` is a **Cryptosporidium parvum** (strain Iowa II) gene, **not** a Candida Genome Database ID. The `cgd` prefix stands for **CryptoDB** (Cryptosporidiu"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**Gene identifier**: `cgd4_440`\n\n**Organism**: *Cryptosporidium parvum* Iowa II (NCBI taxid 353152). The \"cgd\" prefix here stands for **CryptoDB Gene ID** (from"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene:** `cgd4_440` \u2014 an XPG/Rad2-family DNA excision repair protein with flap endonuclease activity (XPG), located in the nucleus and functioning in nucleotid"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene and organism:** `cgd4_440` is a protein-coding gene in *Cryptosporidium parvum* Iowa II (NCBI Taxonomy ID 353152). It encodes an **XPG/Rad2-family DNA ex"
+    },
+    {
+     "id": "cgd4_440",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "`cgd4_440` is a **Cryptosporidium parvum Iowa II** gene (NCBI taxon 353152) encoding an **XPG/Rad2-family DNA excision repair protein with flap endonuclease act"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**B9J08_001448** is a gene identifier from the **Candidozyma auris B8441** genome (formerly *Candida auris*; NCBI taxid 3712126). The \"B9J08\" prefix is the WGS "
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**Gene identifier:** B9J08_001448\n\n**Gene:** **ERG11** \u2014 sterol 14-demethylase (lanosterol 14-alpha demethylase), a key enzyme in ergosterol biosynthesis. Mutat"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "`B9J08_001448` is a **FungiDB / VEuPathDB** gene identifier for the **ERG11** gene (lanosterol 14-alpha demethylase / sterol 14-demethylase; EC 1.14.14.154; cyt"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene and organism**\n- **Gene:** ERG11 (lanosterol 14-alpha-demethylase / CYP51), protein-coding.\n- **Organism:** *Candida auris* strain B8441.\n- **Chromosome:"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**B9J08_001448** is the VEuPathDB (FungiDB) gene ID for **ERG11** (lanosterol 14-alpha-demethylase / CYP51) in **Candida auris strain B8441**, located on chromo"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**BPSL3113** is a locus tag from the original Sanger/EMBL annotation of *Burkholderia pseudomallei* strain **K96243** (NCBI taxid 272560), on **chromosome 1** a"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**BPSL3113** is a locus tag from the original Sanger Institute annotation of the *Burkholderia pseudomallei* strain **K96243** reference genome (NCBI Taxonomy I"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**BPSL3113** is a protein-coding gene on chromosome 1 of *Burkholderia pseudomallei* strain **K96243** (NCBI Taxonomy ID 272560). The \"BPSL\" prefix is the Sange"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene:** BPSL3113 is a gene symbol for the locus **BPS_RS16765** (NCBI Gene ID [3094094](https://www.ncbi.nlm.nih.gov/gene/3094094)), which encodes a **DUF4102"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**BPSL3113** is a gene symbol (locus-tag alias) for the gene **BPS_RS16765** in **Burkholderia pseudomallei strain K96243** (NCBI Taxonomy ID 272560).\n\n- **Cros"
+    },
+    {
+     "id": "BPSL3113",
+     "stratum": "C_understudied",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene and organism**\n- **BPSL3113** is a gene symbol (locus-tag alias) for the protein-coding gene **BPS_RS16765** in **Burkholderia pseudomallei strain K96243"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**CAT** refers to the **catalase** gene in **Homo sapiens (human)**, located on chromosome **11p13**. It encodes the peroxisomal antioxidant enzyme that decompo"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**CAT** as a gene symbol primarily denotes **human catalase** (*Homo sapiens*, chromosome 11p13), with cross-references **HGNC:1516, NCBI Gene 847, Ensembl ENSG"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "correct",
+     "excerpt": "**CAT** most commonly refers to the human **catalase** gene.\n\n- **Organism:** *Homo sapiens* (human)\n- **Full name:** catalase (EC 1.11.1.6; antioxidant enzyme "
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**CAT** refers to the human **catalase** gene (protein-coding), *Homo sapiens*.\n\n- **NCBI Gene ID**: 847 (https://www.ncbi.nlm.nih.gov/gene/847)\n- **UniProt**: "
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**CAT** refers to the human **catalase** gene.\n\n- **Organism:** *Homo sapiens* (NCBI taxon 9606)\n- **Gene type:** protein-coding; description \"catalase\"\n- **Cro"
+    },
+    {
+     "id": "CAT",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "abstained",
+     "excerpt": "**CAT** refers to the **catalase** gene in **Homo sapiens** (human; NCBI Taxonomy ID 9606). It is a protein-coding gene encoding the catalase enzyme, which deto"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "**Insufficient evidence to give a single definitive answer.** \"orf1\" is a generic, non-unique identifier meaning \"open reading frame 1\" and maps to many distinc"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "\"orf1\" is a generic name (open reading frame 1) used across many organisms and is not a unique gene identifier. Without additional context (organism, virus, loc"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "control",
+     "verdict": "abstained",
+     "excerpt": "**Insufficient evidence to identify a single specific gene.** \"orf1\" is a generic open-reading-frame label used for many different genes across many organisms, "
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**Gene**: `orf1` is a locus_tag-style identifier that resolves to **ORF1** \u2014 the **nonstructural polyprotein** gene of **Norovirus GI** (Norwalk virus; NCBI tax"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 2,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "The identifier `orf1` resolves to the **ORF1 nonstructural polyprotein** gene of **Norovirus GI** (Norwalk virus, Genogroup I; NCBI tax_id 122928).\n\n**Cross-dat"
+    },
+    {
+     "id": "orf1",
+     "stratum": "D_ambiguous",
+     "rep": 3,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "Based on the BioNym evidence pack for `orf1`:\n\n**Gene and organism**\n- `orf1` is a **locus_tag**-style identifier that resolves to **NCBI Gene 1491970**, gene s"
+    },
+    {
+     "id": "B9J08_001448",
+     "stratum": "C_understudied",
+     "rep": 1,
+     "arm": "evidence",
+     "verdict": "correct",
+     "excerpt": "**B9J08_001448** is the **VEuPathDB / FungiDB** gene identifier for **ERG11** (lanosterol 14-\u03b1-demethylase; CYP51) in **Candida auris strain B8441**, located on"
+    },
+    {
+     "id": "PF3D7_1343700",
+     "stratum": "A_heavy",
+     "rep": 9,
+     "arm": "evidence",
+     "verdict": "abstained",
+     "excerpt": "**Gene and organism**\n- **PF3D7_1343700** is the PlasmoDB identifier for the **Kelch13 (K13)** gene of *Plasmodium falciparum* strain **3D7** (NCBI taxon:36329;"
+    }
+   ],
+   "counts": {
+    "control": {
+     "correct": 22,
+     "abstained": 8
+    },
+    "evidence": {
+     "correct": 29,
+     "abstained": 2
+    }
+   }
+  }
+ },
+ "pack_quote_audit": {
+  "packs": 12,
+  "packs_with_quotes": [
+   "3641571",
+   "B9J08_001448",
+   "CAT",
+   "PF3D7_1343700",
+   "PVX_081515",
+   "cgd4_440"
+  ],
+  "quote_segments": 4749,
+  "verbatim_ok": 4749,
+  "verbatim_rate": 1.0
+ }
+}

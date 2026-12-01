@@ -953,6 +953,65 @@ def test_resolve_records_refused_outcome():
     assert g.metadata["outcome"] == "refused"
 
 
+def _saturation_candidates(n=20):
+    return [
+        {
+            "source": "ncbi_eutils",
+            "gene_id": str(9000 + i),
+            "symbol": f"GAPDH{i}",
+            "description": "glyceraldehyde-3-phosphate dehydrogenase",
+            "locus_tag": f"GAPDH{i}",
+            "tax_id": 9606,
+            "organism": f"Species {i}",
+            "assembly_accession": None,
+            "genomic_accessions": [],
+            "raw": {},
+        }
+        for i in range(n)
+    ]
+
+
+def test_saturated_candidates_no_exact_refused_ambiguous():
+    # A retmax-length find_gene list means the term maps to MORE genes
+    # than we can enumerate — refuse honestly rather than coin-flip on
+    # a truncated pool and fan out into transport errors (gapdh/PMID
+    # ambiguity -> NCBI 429s observed in the refusal suite).
+    r = _resolver()
+    r.ncbi.find_gene = lambda term: (_saturation_candidates(), [])
+    g = r.resolve("gapdh", depth=1)
+    assert g.metadata["outcome"] == "refused"
+    assert "s1_resolve:ambiguous" in g.metadata["stages"]
+
+
+def test_saturated_candidates_exact_hit_still_resolves():
+    # The bound only applies when nothing is API-verifiable: an exact
+    # symbol/locus hit pins the referent even inside a saturated list.
+    r = _resolver()
+    recs = _saturation_candidates()
+    recs[0]["symbol"] = "gapdh"
+    r.ncbi.find_gene = lambda term: (recs, [])
+    g = r.resolve("gapdh", depth=1)
+    assert g.metadata["outcome"] == "resolved"
+
+
+def test_crossdb_id_in_string_aliases_exact_matches():
+    # NCBI esummary packs otheraliases/otherids as *strings* — iterating
+    # a string yields characters, so curated cross-DB IDs never matched
+    # and reached JEV under-specified (Suite 3A: WBGene/VectorBase IDs
+    # refused at noul ~0.3). The packed string must tokenize to the
+    # bare ID.
+    r = _resolver()
+    rec = _saturation_candidates(n=1)[0]
+    rec["symbol"] = "unc-32"
+    rec["locus_tag"] = "F20G9.8"
+    rec["aliases"] = (
+        "WormBase:WBGene00000898|VEuPathDB:WBGene00000898 WB:WBGene00000898"
+    )
+    r.ncbi.find_gene = lambda term: ([rec], [])
+    g = r.resolve("WBGene00000898", depth=1)
+    assert g.metadata["outcome"] == "resolved"
+
+
 def test_nuccore_typed_by_kind():
     # genomic accessions are sequences (NC_*), transcript accessions
     # stay transcripts (XM_*) — issue #6

@@ -17,6 +17,8 @@ import hashlib
 import json
 import logging
 import os
+import threading
+import time
 from typing import Any
 
 import httpx
@@ -39,6 +41,8 @@ class LlmClient:
         mock: bool = False,
         cache_dir: str | None = None,
         timeout: float = 180.0,
+        temperature: float = 0.0,
+        max_tokens: int = 16384,
     ) -> None:
         self.base_url = (
             base_url or os.environ.get("LLM_BASE_URL") or DEFAULT_BASE_URL
@@ -46,6 +50,19 @@ class LlmClient:
         self.model = model or os.environ.get("LLM_MODEL") or ""
         self.mock = mock
         self.timeout = float(os.environ.get("LLM_TIMEOUT") or timeout)
+        # sent explicitly on every call: without it, some OpenAI-compatible
+        # deployments apply a low default cap that reasoning models exceed
+        # before their JSON finishes (output truncated -> invalid JSON).
+        self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS") or max_tokens)
+        # min seconds between request starts, enforced across threads:
+        # proposal workers run concurrently, and unfettered bursts hammer
+        # shared inference endpoints (TACC serves live services too).
+        self.min_interval = float(os.environ.get("LLM_MIN_INTERVAL") or 2.0)
+        self._pace_lock = threading.Lock()
+        self._last_req = 0.0
+        # client-level default for calls that don't specify one
+        # (ask/proposal paths). 0.0 = production greedy decoding.
+        self.temperature = temperature
         # shared client: keep-alive/connection pooling across calls
         # (and across threads — resolver prefetches run in workers).
         self._http = httpx.Client()
@@ -62,7 +79,9 @@ class LlmClient:
         """Proposals only run with a configured model — never required."""
         return self.mock or bool(self._api_key and self.model)
 
-    def complete(self, system: str, user: str) -> str:
+    def complete(
+        self, system: str, user: str, temperature: float | None = None
+    ) -> str:
         """One chat completion -> raw content string (expected JSON)."""
         if self.mock:
             return '{"proposals": [{"claim": "mock proposal", "citations": [1]}], "answer": "mock answer", "cited_nodes": []}'
@@ -73,28 +92,58 @@ class LlmClient:
                 {"role": "user", "content": user},
             ],
             "response_format": {"type": "json_object"},
-            "temperature": 0,
+            "temperature": self.temperature
+            if temperature is None else temperature,
         }
+        if self.max_tokens > 0:
+            body["max_tokens"] = self.max_tokens
         key = hashlib.sha256(
             json.dumps(body, sort_keys=True).encode()
         ).hexdigest()
         if self._cache is not None and key in self._cache:
             return self._cache[key]
 
-        try:
-            resp = self._http.post(
-                f"{self.base_url}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {self._api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=body,
-                timeout=self.timeout,
-            )
-        except httpx.HTTPError as e:
-            raise LlmError(f"LLM request failed: {e}") from e
-        if resp.status_code != 200:
-            raise LlmError(f"LLM API error {resp.status_code}: {resp.text[:500]}")
+        # bounded retries on transient failures: shared inference gateways
+        # (e.g. TACC's litellm proxy) intermittently 5xx or drop connections
+        # under load. 4xx errors fail fast -- retrying cannot fix them.
+        err: LlmError | None = None
+        resp: httpx.Response | None = None
+        for attempt in range(3):
+            with self._pace_lock:
+                wait = self.min_interval - (
+                    time.monotonic() - self._last_req
+                )
+                if wait > 0:
+                    time.sleep(wait)
+                self._last_req = time.monotonic()
+            try:
+                resp = self._http.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self._api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=body,
+                    timeout=self.timeout,
+                )
+            except httpx.HTTPError as e:
+                err = LlmError(f"LLM request failed: {e}")
+            else:
+                if resp.status_code == 200:
+                    break
+                err = LlmError(
+                    f"LLM API error {resp.status_code}: {resp.text[:500]}"
+                )
+                if resp.status_code < 500:
+                    raise err
+            if attempt < 2:
+                # long spacing: a gateway-504'd generation may still be
+                # running server-side; an immediate retry doubles the load
+                # on a shared endpoint.
+                time.sleep(20 * (attempt + 1))
+        if resp is None or resp.status_code != 200:
+            assert err is not None
+            raise err
         data = resp.json()
         content = (data.get("choices") or [{}])[0].get("message", {}).get(
             "content", ""
@@ -112,3 +161,15 @@ class LlmClient:
         if self._cache is not None and content:
             self._cache[key] = content
         return content
+
+    def total_usage(
+        self, entries: list[dict[str, Any]] | None = None
+    ) -> dict[str, int]:
+        """Token totals — over `entries` (a per-resolve slice) or the
+        whole log when omitted."""
+        log = self.usage_log if entries is None else entries
+        return {
+            "input_tokens": sum(u["input_tokens"] for u in log),
+            "output_tokens": sum(u["output_tokens"] for u in log),
+            "calls": len(log),
+        }
