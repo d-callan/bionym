@@ -187,6 +187,45 @@ class NcbiClient:
         )
         return links, [ev]
 
+    def pubmed_search(
+        self, term: str, retmax: int = 100
+    ) -> tuple[dict[str, Any], list[Evidence]]:
+        """E-utilities esearch db=pubmed on a raw term string.
+
+        Returns {"pmids": [...], "count": int} — `count` is PubMed's
+        total-hits estimate (the flood guard needs it even when only
+        retmax ids come back), `pmids` the returned id list. Evidence is
+        sourced `ncbi_pubmed_search` so downstream `mentions` edges are
+        distinguishable from curated elink `cited_in` provenance.
+        """
+        url = f"{EUTILS}/esearch.fcgi"
+        data = self._get(
+            url,
+            params={
+                "db": "pubmed",
+                "term": term,
+                "retmode": "json",
+                "retmax": str(retmax),
+            },
+        )
+        result = data.get("esearchresult", {})
+        ev = Evidence(
+            source="ncbi_pubmed_search",
+            endpoint=url,
+            summary=(
+                f"esearch db=pubmed '{term}': "
+                f"{result.get('count', 0)} hit(s)"
+            ),
+            payload={"term": term, "count": int(result.get("count", 0))},
+        )
+        return (
+            {
+                "pmids": result.get("idlist", []),
+                "count": int(result.get("count", 0)),
+            },
+            [ev],
+        )
+
     def pubmed_details(
         self, pmids: list[str]
     ) -> tuple[dict[str, dict[str, Any]], list[Evidence]]:

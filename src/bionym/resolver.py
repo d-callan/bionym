@@ -14,7 +14,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
+import httpx
+
 from .clients.expression import ExpressionAtlasClient
+from .clients.icite import IciteClient
 from .clients.kegg import KeggClient
 from .clients.ncbi import NcbiClient
 from .clients.oma import OmaClient
@@ -35,6 +38,40 @@ from .questions import (
 )
 
 log = logging.getLogger(__name__)
+
+# Literature-search term filters (specs/enhanced_pub_mining.md §2).
+# A term whose esearch count exceeds the flood guard is ambiguous, not
+# productive — it gets dropped and logged rather than exploding the
+# publication pool.
+LIT_FLOOD_HITS = 50
+# Locus-tagish terms contain a digit (Rv3701c, PF3D7_0710100,
+# C5_00660C_A) — near-unique strings searched unguarded. Digit-free
+# terms (symbols, protein names) are the ambiguous class and always
+# get the organism guard.
+_LOCUS_TAGISH = re.compile(r"\d")
+# Degenerate placeholders and words too generic to be a gene signal —
+# never searched in either tier (an `orf1`-shaped alias would flood
+# even under an organism guard).
+_LIT_DEGENERATE = re.compile(
+    r"^(orf\d*[a-z]?|hypothetical|putative|unnamed|conserved|unknown)$",
+    re.IGNORECASE,
+)
+_LIT_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "are", "not", "all", "can", "has",
+        "was", "one", "our", "cat", "gene", "protein", "orf",
+    }
+)
+
+
+def _tier2_ok(term: str) -> bool:
+    """Sanity filter for organism-guarded tier-2 literature terms."""
+    return (
+        len(term) >= 4
+        and term.lower() not in _LIT_STOPWORDS
+        and not _LIT_DEGENERATE.match(term)
+    )
+
 
 # Bounds for the S5 expression-evidence JEV pass. Well-studied genes
 # return far more fuzzy GEO/GXA hits than a single ask can hold (BRCA1
@@ -163,6 +200,7 @@ class Resolver:
         gxa: ExpressionAtlasClient | None = None,
         kegg: KeggClient | None = None,
         llm: LlmClient | None = None,
+        icite: IciteClient | None = None,
         proposal_min_score: float | None = None,
         proposal_concurrency: int | None = None,
         claim_categories: dict[str, str] | None = None,
@@ -194,6 +232,7 @@ class Resolver:
             claim_categories or env_cats or proposals.DEFAULT_CLAIM_CATEGORIES
         )
         self.ncbi = ncbi or NcbiClient()
+        self.icite = icite or IciteClient()
         self.veupathdb = veupathdb or VEuPathDBClient()
         self.oma = oma or OmaClient()
         self.uniprot = uniprot or UniProtClient()
@@ -206,6 +245,7 @@ class Resolver:
         depth: int = 1,
         summarize: bool = False,
         propose: bool = True,
+        literature_search: bool = True,
     ) -> KnowledgeGraph:
         # Usage is sliced per resolve() call — a reused Resolver must not
         # report cumulative totals across every gene it has resolved.
@@ -267,6 +307,14 @@ class Resolver:
             graph.mark_stage("s6_remap")
 
         if match:
+            # PubMed text-search mentions — curated elink `cited_in`
+            # edges capture annotation provenance, not literature
+            # coverage (specs/enhanced_pub_mining.md §1). Runs before
+            # proposals so mentions nodes flow through enrichment and
+            # triage like every other publication.
+            if literature_search:
+                self._search_literature(graph, match)
+                graph.mark_stage("literature_search")
             if propose:
                 self._propose_claims(graph, match)
                 graph.mark_stage("proposals")
@@ -2005,6 +2053,109 @@ class Resolver:
                 if d.get(k) and not n.attrs.get(k):
                     n.attrs[k] = d[k]
 
+    def _search_literature(
+        self, graph: KnowledgeGraph, match: dict[str, Any]
+    ) -> None:
+        """PubMed text-search on resolved identifiers -> `mentions` edges.
+
+        Curated `cited_in` links capture annotation provenance, not
+        literature coverage — genes whose papers name only a locus tag
+        are invisible to the gene->pubmed elink
+        (specs/enhanced_pub_mining.md). Two tiers:
+
+        - tier 1, unguarded `term[tiab]`: locus tags and any alias
+          containing a digit — near-unique strings, an organism clause
+          would only lose hits;
+        - tier 2, `term[tiab] AND organism[tiab]`: symbol + digit-free
+          aliases passing a sanity filter (>=4 chars, no stopwords or
+          degenerate placeholders like `orf1`), dropped entirely when
+          the match has no organism to guard with.
+
+        Any term returning > FLOOD_HITS hits is dropped and logged — a
+        term that floods is an ambiguous term, not a productive one.
+        Edges stay confidence 1.0: "the publication's text mentions this
+        identifier" is an API-asserted fact; the weaker semantics live
+        in the predicate, not the score.
+        """
+        subject = match.get("anchor") or graph.metadata.get("input")
+        if not subject:
+            return
+        aliases = [
+            t
+            for a in match.get("aliases") or []
+            for t in _alias_tokens(a)
+        ]
+        organism = match.get("organism")
+
+        # order-preserving dedup of term -> query pairs
+        queries: dict[str, str] = {}
+        # The record's own locus_tag fields are asserted identifiers —
+        # always searched. Alias-sourced terms pass the degenerate
+        # filter first so an `orf1`-shaped alias can't reach the
+        # unguarded tier via the digit heuristic.
+        tier1 = [match.get("locus_tag"), match.get("old_locus_tag")] + [
+            t
+            for t in aliases
+            if _LOCUS_TAGISH.search(t) and not _LIT_DEGENERATE.match(t)
+        ]
+        for t in tier1:
+            if t:
+                queries.setdefault(str(t), f"{t}[tiab]")
+        tier2 = [match.get("symbol")] + [
+            t for t in aliases if not _LOCUS_TAGISH.search(t)
+        ]
+        for t in tier2:
+            if not t or t in queries or not _tier2_ok(str(t)):
+                continue
+            if not organism:
+                log.info("literature: dropping unguarded term %r (no organism)", t)
+                continue
+            queries[str(t)] = f"{t}[tiab] AND {organism}[tiab]"
+
+        for term, query in queries.items():
+            try:
+                res, evs = self.ncbi.pubmed_search(query)
+            except (httpx.HTTPError, ValueError) as e:
+                # best-effort stage — one bad term shouldn't kill the
+                # resolve; transient NCBI errors already retried in _get
+                log.warning("literature search %r failed: %s", query, e)
+                continue
+            if res["count"] > LIT_FLOOD_HITS:
+                log.info(
+                    "literature: dropping term %r — %d hits (flood)",
+                    term, res["count"],
+                )
+                continue
+            for pmid in res["pmids"]:
+                pm_node = f"pubmed:{pmid}"
+                graph.add_node(
+                    Node(
+                        id=pm_node,
+                        type=NodeType.PUBLICATION,
+                        label=f"PMID {pmid}",
+                        id_namespace="pubmed",
+                    )
+                )
+                graph.add_edge(
+                    Edge(
+                        subject=subject,
+                        predicate="mentions",
+                        object=pm_node,
+                        confidence=1.0,
+                        evidence=[
+                            Evidence(
+                                source="ncbi_pubmed_search",
+                                endpoint=evs[0].endpoint if evs else "",
+                                summary=evs[0].summary if evs else query,
+                                payload={
+                                    "query": query,
+                                    "matched_term": term,
+                                },
+                            )
+                        ],
+                    )
+                )
+
     def _propose_claims(
         self, graph: KnowledgeGraph, match: dict[str, Any]
     ) -> None:
@@ -2064,15 +2215,43 @@ class Resolver:
         for e in graph.edges:
             if e.confidence > in_conf.get(e.object, 0.0):
                 in_conf[e.object] = e.confidence
+        # Publications get a real ranking signal before the cap — every
+        # pub edge is conf 1.0, so in-conf order is insertion order
+        # (arbitrary on pub-dense genes). RCR desc, citation_count where
+        # RCR absent, year desc as tiebreak; iCite failure degrades to
+        # year-only (specs/enhanced_pub_mining.md §4). No privilege for
+        # elink pubs over search hits — the fields apply uniformly.
+        pub_pmids = [
+            it["node"].split(":", 1)[1]
+            for it in items
+            if it["kind"] == "publication" and ":" in it["node"]
+        ]
+        metrics = self.icite.pub_metrics(pub_pmids) if pub_pmids else {}
+
+        def _pub_rank(it: dict[str, Any]) -> tuple:
+            pmid = it["node"].split(":", 1)[1]
+            m = metrics.get(pmid) or {}
+            year = graph.nodes[it["node"]].attrs.get("year") or 0
+            try:
+                year = int(year)
+            except (TypeError, ValueError):
+                year = 0
+            return (
+                m.get("rcr") or m.get("citation_count") or 0,
+                year,
+                it["node"],
+            )
+
         per_kind: dict[str, list[dict[str, Any]]] = {}
         for it in items:
             per_kind.setdefault(it["kind"], []).append(it)
         items = [
             it
-            for kind_items in per_kind.values()
+            for kind, kind_items in per_kind.items()
             for it in sorted(
                 kind_items,
-                key=lambda x: in_conf.get(x["node"], 0.0),
+                key=_pub_rank if kind == "publication"
+                else lambda x: in_conf.get(x["node"], 0.0),
                 reverse=True,
             )[: proposals.TRIAGE_PER_KIND]
         ]

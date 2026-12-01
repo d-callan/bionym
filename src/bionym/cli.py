@@ -11,6 +11,7 @@ import typer
 from dotenv import load_dotenv
 
 from .ask import ask_graph
+from .clients.icite import IciteClient
 from .clients.ncbi import NcbiClient
 from .clients.veupathdb import VEuPathDBClient
 from .graph import KnowledgeGraph
@@ -47,6 +48,7 @@ def resolve(
     propose: bool = typer.Option(True, "--propose/--no-propose", help="LLM proposal passes (claims). --no-propose = quick scan."),
     claim_categories: str = typer.Option("", "--claim-categories", help="Categories JEV assigns text-path claims: comma-separated list or a file with one per line (default: built-in vocabulary; 'other' is always offered)."),
     summarize: bool = typer.Option(False, "--summarize", help="Also write a JEV-verified gene summary into metadata."),
+    literature_search: bool = typer.Option(True, "--literature-search/--no-literature-search", help="PubMed text-search for `mentions` edges on resolved identifiers."),
     report: bool = typer.Option(False, "--report", help="Also write an HTML report next to the JSON."),
     verbose: bool = typer.Option(False, "-v", "--verbose"),
 ) -> None:
@@ -67,10 +69,12 @@ def resolve(
         ncbi=NcbiClient(cache_dir=cache),
         veupathdb=VEuPathDBClient(cache_dir=cache),
         llm=LlmClient(mock=mock_llm, cache_dir=cache),
+        icite=IciteClient(cache_dir=cache),
         claim_categories=parse_categories(claim_categories) or None,
     )
     graph = resolver.resolve(
-        identifier, depth=depth, summarize=summarize, propose=propose
+        identifier, depth=depth, summarize=summarize, propose=propose,
+        literature_search=literature_search,
     )
     graph.filter_by_confidence(min_confidence)
     graph.to_json(out)
