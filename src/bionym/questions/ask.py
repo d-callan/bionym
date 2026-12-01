@@ -466,15 +466,42 @@ def build_answer_messages(
     return system, user
 
 
-def build_state(
-    question: str, answer: str, projection: dict, categories: list[str]
-) -> dict:
+def _compact_graph(projection: dict) -> dict:
+    """Slim projection rendering for JEV judge states. The criteria
+    score ids, labels and relations — not per-edge confidence or node-
+    dict overhead — so nodes render as {id: label} and edges group
+    {predicate: {subject: [objects]}}. `edges_total` carries the exact
+    per-predicate counts the instructions cite. Any question embedding
+    graph material should go through this rather than the raw
+    projection: JEV's context cap is far tighter than the LLM's."""
+    edges: dict[str, dict[str, list[str]]] = {}
+    for s, p, o, *_rest in projection["edges"]:
+        edges.setdefault(p, {}).setdefault(s, []).append(o)
     return {
+        "nodes": {
+            nid: n.get("label", "") for nid, n in projection["nodes"].items()
+        },
+        "edges": edges,
+        "edges_total": projection.get("edges_total", {}),
+        "anchor_nodes": projection.get("anchor_nodes", []),
+    }
+
+
+def build_states(
+    question: str, answer: str, projection: dict, categories: list[str]
+) -> dict[str, dict]:
+    """Minimal JEV state per judge question — each criterion embeds only
+    what it scores, so a state that outgrows JEV's cap fails only its
+    own criterion group, not the whole judge batch. Criteria with
+    identical states still share one jev.ask call (ask.py groups on
+    serialized state)."""
+    base = {
         "question": question,
         "answer": answer,
         "judged_categories": categories,
-        "graph": projection,
+        "graph": _compact_graph(projection),
     }
+    return {qid: base for qid in build_questions()}
 
 
 def build_questions() -> dict:
@@ -495,7 +522,8 @@ def build_questions() -> dict:
                 "relevant to `question`? `graph` is a category-filtered "
                 "slice (see `judged_categories`) — judge completeness only "
                 "within the slice, not the whole resolved graph. `edges` "
-                f"is capped near {MAX_EDGES} edges and `edges_total` gives "
+                "(grouped predicate → subject → objects) is capped near "
+                f"{MAX_EDGES} edges and `edges_total` gives "
                 "the full per-predicate candidate counts — don't penalize "
                 "material that falls below the cap."
             ),

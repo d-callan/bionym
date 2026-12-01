@@ -100,12 +100,21 @@ def ask_graph(
     # graph — a cite to a real node outside the slice is still a real id.
     invalid = [c for c in cited if str(c) not in graph.nodes]
     fidelity = (len(cited) - len(invalid)) / len(cited) if cited else None
+    # Each judge criterion embeds only the state it scores. Questions
+    # sharing an identical state still batch into one jev.ask call; a
+    # state that overflows JEV's cap then fails only its own group.
+    states = ask_q.build_states(question, answer, proj, categories)
+    questions = ask_q.build_questions()
+    groups: dict[str, tuple[dict, list[str]]] = {}
+    for qid, st in states.items():
+        key = json.dumps(st, sort_keys=True)
+        groups.setdefault(key, (st, []))[1].append(qid)
     try:
-        answers = jev.ask(
-            ask_q.build_state(question, answer, proj, categories),
-            ask_q.build_questions(),
-            stage="ask",
-        )
+        answers: dict[str, dict] = {}
+        for st, qids in groups.values():
+            answers.update(
+                jev.ask(st, {q: questions[q] for q in qids}, stage="ask")
+            )
     except JevQuotaError:
         # Out of budget — an "unscored" flag would hide corruption.
         raise
