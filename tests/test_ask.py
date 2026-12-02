@@ -1,5 +1,5 @@
-"""ask_graph paths: scored, 'other' unscored, JEV scoring failure,
-citation fidelity, disabled LLM. All offline — FakeJev/FakeLlm."""
+"""ask_graph paths: scored, 'other' anchor-only judged, JEV scoring
+failure, citation fidelity, disabled LLM. Offline — FakeJev/FakeLlm."""
 import json
 
 import pytest
@@ -41,18 +41,23 @@ def test_citation_fidelity_flags_unknown_node_ids():
     assert res["scores"]["citation_fidelity"] == 0.5
 
 
-def test_no_category_returns_unscored_with_warning():
+def test_no_category_answers_over_anchor_slice_and_scores():
+    """`other`: no bounded category slice — the anchor identity closure
+    alone is the projection and the answer is still judged as usual
+    (specs/improve-ask.md §6)."""
     res = ask_graph(
         FakeJev(cats=[]),  # every cat noul below CAT_THRESHOLD
         FakeLlm(),
         "what color is the graph?",
         mini_graph(),
     )
-    assert res["scored"] is False
+    assert res["scored"] is True
     assert res["categories"] == []
-    assert res["scores"] == {}
-    assert res["warning"] and "category" in res["warning"]
-    assert res["answer"] == "it does X"  # LLM still answered
+    assert res["warning"] is None
+    assert res["scores"]["accuracy"] == 0.9
+    assert res["answer"] == "it does X"
+    # anchor-only slice: the same_as closure, no category material
+    assert res["edges_total"] == {}
 
 
 def test_jev_scoring_failure_keeps_answer_unscored():

@@ -93,6 +93,13 @@ class FakeNcbi:
             {"pubmed_id": "26289816", "kind": "gene_pubmed_rif"},
         ], _EV
 
+    def pubmed_search(self, term, retmax=100):
+        # no search hits in fixture land — the mentions stage is a no-op
+        return {"pmids": [], "count": 0}, _EV
+
+    def pubmed_gene_counts(self, pmids):
+        return {}
+
     def pubmed_details(self, pmids):
         return {
             "26289816": {
@@ -290,10 +297,18 @@ class FakeGxa:
         ], _EV
 
 
+class _NoIcite:
+    """Offline stand-in for IciteClient — never ranks."""
+
+    def pub_metrics(self, pmids):
+        return {}
+
+
 def _resolver():
     return Resolver(
         jev=JevClient(mock=True),
         ncbi=FakeNcbi(),
+        icite=_NoIcite(),
         veupathdb=FakeVeuPathDB(),
         oma=FakeOma(),
         uniprot=FakeUniProt(),

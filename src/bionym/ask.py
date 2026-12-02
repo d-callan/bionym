@@ -3,8 +3,9 @@
 The question is first bucketed into graph categories (JEV noul flags —
 see questions/ask.CATEGORIES); the LLM and the judging JEV ask then see
 only that slice, because whole-graph states overflow JEV's context.
-When no category matches (`other`), the LLM still answers over a compact
-projection but nothing is scored — a warning says so.
+When no category matches (`other`), the projection is the anchor
+identity closure alone — still judged as usual, so completeness
+correctly scores low.
 """
 
 from __future__ import annotations
@@ -90,46 +91,36 @@ def ask_graph(
     )
     categories, flags = _categories(cls)
 
-    if not categories:
-        # 'other': no bounded slice exists to judge against, so we answer
-        # over the capped full projection and return the answer unscored.
-        answer, cited = _llm_answer(
-            llm, ask_q.compact_graph(graph), question, excerpt=False
-        )
-        return {
-            "question": question,
-            "answer": answer,
-            "cited_nodes": cited,
-            "invalid_cited_nodes": [c for c in cited if str(c) not in graph.nodes],
-            "categories": [],
-            "category_scores": flags,
-            "scored": False,
-            "warning": (
-                "Question didn't map to any graph category — answer "
-                "returned without JEV scoring. It may be outside what the "
-                "graph can answer."
-            ),
-            "scores": {},
-        }
-
-    proj = ask_q.slice_graph(graph, categories)
+    # `other` (no categories): the slice is just the anchor identity
+    # closure — enough to ground "the graph resolved X to this gene"
+    # and judged as usual (completeness correctly scores low).
+    proj = ask_q.slice_graph(graph, categories, scores=flags)
     answer, cited = _llm_answer(llm, proj, question, excerpt=True)
     # Citation fidelity is checked deterministically against the FULL
     # graph — a cite to a real node outside the slice is still a real id.
     invalid = [c for c in cited if str(c) not in graph.nodes]
     fidelity = (len(cited) - len(invalid)) / len(cited) if cited else None
+    # Each judge criterion embeds only the state it scores. Questions
+    # sharing an identical state still batch into one jev.ask call; a
+    # state that overflows JEV's cap then fails only its own group.
+    states = ask_q.build_states(question, answer, proj, categories)
+    questions = ask_q.build_questions()
+    groups: dict[str, tuple[dict, list[str]]] = {}
+    for qid, st in states.items():
+        key = json.dumps(st, sort_keys=True)
+        groups.setdefault(key, (st, []))[1].append(qid)
     try:
-        answers = jev.ask(
-            ask_q.build_state(question, answer, proj, categories),
-            ask_q.build_questions(),
-            stage="ask",
-        )
+        answers: dict[str, dict] = {}
+        for st, qids in groups.values():
+            answers.update(
+                jev.ask(st, {q: questions[q] for q in qids}, stage="ask")
+            )
     except JevQuotaError:
         # Out of budget — an "unscored" flag would hide corruption.
         raise
     except JevError as e:
-        # Judge failed after the answer was generated — same contract as
-        # 'other': keep the answer, flag it unscored.
+        # Judge failed after the answer was generated — keep the answer,
+        # flag it unscored.
         return {
             "question": question,
             "answer": answer,
@@ -137,6 +128,7 @@ def ask_graph(
             "invalid_cited_nodes": invalid,
             "categories": categories,
             "category_scores": flags,
+            "edges_total": proj["edges_total"],
             "scored": False,
             "warning": f"JEV scoring failed ({e}) — answer returned unscored.",
             "scores": {"citation_fidelity": fidelity},
@@ -148,6 +140,7 @@ def ask_graph(
         "invalid_cited_nodes": invalid,
         "categories": categories,
         "category_scores": flags,
+        "edges_total": proj["edges_total"],
         "scored": True,
         "warning": None,
         "scores": {

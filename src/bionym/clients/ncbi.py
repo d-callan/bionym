@@ -187,6 +187,76 @@ class NcbiClient:
         )
         return links, [ev]
 
+    def pubmed_search(
+        self, term: str, retmax: int = 100
+    ) -> tuple[dict[str, Any], list[Evidence]]:
+        """E-utilities esearch db=pubmed on a raw term string.
+
+        Returns {"pmids": [...], "count": int} — `count` is PubMed's
+        total-hits estimate (the flood guard needs it even when only
+        retmax ids come back), `pmids` the returned id list. Evidence is
+        sourced `ncbi_pubmed_search` so downstream `mentions` edges are
+        distinguishable from curated elink `cited_in` provenance.
+        """
+        url = f"{EUTILS}/esearch.fcgi"
+        data = self._get(
+            url,
+            params={
+                "db": "pubmed",
+                "term": term,
+                "retmode": "json",
+                "retmax": str(retmax),
+            },
+        )
+        result = data.get("esearchresult", {})
+        ev = Evidence(
+            source="ncbi_pubmed_search",
+            endpoint=url,
+            summary=(
+                f"esearch db=pubmed '{term}': "
+                f"{result.get('count', 0)} hit(s)"
+            ),
+            payload={"term": term, "count": int(result.get("count", 0))},
+        )
+        return (
+            {
+                "pmids": result.get("idlist", []),
+                "count": int(result.get("count", 0)),
+            },
+            [ev],
+        )
+
+    def pubmed_gene_counts(self, pmids: list[str]) -> dict[str, int]:
+        """Count curated pubmed->gene links per PMID (batched elink).
+
+        These are the same `pubmed_gene` links that produce `cited_in`
+        edges, read in reverse: a publication linked to hundreds of
+        genes is a genome-wide study, not gene-specific (verified live —
+        whole-genome papers return ~4k links). List-valued `id` params
+        serialize as repeated `id=` keys, so one request returns a
+        linkset per PMID. PMIDs with no curated links are simply absent
+        from the result — treat as 0, i.e. "not known genome-wide".
+        """
+        url = f"{EUTILS}/elink.fcgi"
+        data = self._get(
+            url,
+            params={
+                "dbfrom": "pubmed",
+                "db": "gene",
+                "id": pmids,
+                "retmode": "json",
+            },
+        )
+        return {
+            ls["ids"][0]: sum(
+                len(x.get("links", []))
+                for x in ls.get("linksetdbs", [])
+                if x.get("linkname") == "pubmed_gene"
+            )
+            for ls in data.get("linksets", [])
+            if ls.get("ids")
+        }
+
     def pubmed_details(
         self, pmids: list[str]
     ) -> tuple[dict[str, dict[str, Any]], list[Evidence]]:

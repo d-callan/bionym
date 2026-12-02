@@ -64,10 +64,26 @@ def mini_graph() -> KnowledgeGraph:
     g = KnowledgeGraph(metadata={"input": "PF3D7_0710100"})
     g.add_node(
         Node(
+            id="PF3D7_0710100",
+            type=NodeType.GENE,
+            label="k13",
+            id_namespace="veupathdb",
+        )
+    )
+    g.add_node(
+        Node(
             id="veupathdb:PF3D7_0710100",
             type=NodeType.GENE,
             label="k13",
             id_namespace="veupathdb",
+        )
+    )
+    g.add_edge(
+        Edge(
+            subject="PF3D7_0710100",
+            predicate="same_as",
+            object="veupathdb:PF3D7_0710100",
+            confidence=1.0,
         )
     )
     g.add_node(
@@ -122,6 +138,12 @@ class FakeNcbiClient:
 
     def gene_pubmed(self, gene_id):
         return [], _EV
+
+    def pubmed_search(self, term, retmax=100):
+        return {"pmids": [], "count": 0}, _EV
+
+    def pubmed_gene_counts(self, pmids):
+        return {}
 
 
 class FakeVeuPathDBClient:
