@@ -97,6 +97,9 @@ class FakeNcbi:
         # no search hits in fixture land — the mentions stage is a no-op
         return {"pmids": [], "count": 0}, _EV
 
+    def pubmed_gene_counts(self, pmids):
+        return {}
+
     def pubmed_details(self, pmids):
         return {
             "26289816": {

@@ -142,6 +142,9 @@ class FakeNcbiClient:
     def pubmed_search(self, term, retmax=100):
         return {"pmids": [], "count": 0}, _EV
 
+    def pubmed_gene_counts(self, pmids):
+        return {}
+
 
 class FakeVeuPathDBClient:
     """Offline stand-in for VEuPathDBClient — no records, no network."""

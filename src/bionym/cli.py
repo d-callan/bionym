@@ -49,6 +49,7 @@ def resolve(
     claim_categories: str = typer.Option("", "--claim-categories", help="Categories JEV assigns text-path claims: comma-separated list or a file with one per line (default: built-in vocabulary; 'other' is always offered)."),
     summarize: bool = typer.Option(False, "--summarize", help="Also write a JEV-verified gene summary into metadata."),
     literature_search: bool = typer.Option(True, "--literature-search/--no-literature-search", help="PubMed text-search for `mentions` edges on resolved identifiers."),
+    lit_max_pub_genes: int = typer.Option(None, "--lit-max-pub-genes", help="Drop searched publications linked to more than this many NCBI genes (genome-wide studies). Default 50; env BIONYM_LIT_MAX_PUB_GENES."),
     report: bool = typer.Option(False, "--report", help="Also write an HTML report next to the JSON."),
     verbose: bool = typer.Option(False, "-v", "--verbose"),
 ) -> None:
@@ -70,6 +71,7 @@ def resolve(
         veupathdb=VEuPathDBClient(cache_dir=cache),
         llm=LlmClient(mock=mock_llm, cache_dir=cache),
         icite=IciteClient(cache_dir=cache),
+        lit_max_pub_genes=lit_max_pub_genes,
         claim_categories=parse_categories(claim_categories) or None,
     )
     graph = resolver.resolve(

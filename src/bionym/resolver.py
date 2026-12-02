@@ -44,6 +44,13 @@ log = logging.getLogger(__name__)
 # productive — it gets dropped and logged rather than exploding the
 # publication pool.
 LIT_FLOOD_HITS = 50
+# Max curated pubmed->gene links a searched hit may carry and
+# still count as gene-specific (coworker heuristic). Verified live on
+# M. tuberculosis: whole-genome studies return ~4k links, while
+# text-search-only discoveries have none. 50 sits between focused
+# multi-gene papers and screen-scale studies; it is a soft prior,
+# kept only for `mentions` edges — curated `cited_in` is untouched.
+LIT_MAX_PUB_GENES = 50
 # Locus-tagish terms contain a digit (Rv3701c, PF3D7_0710100,
 # C5_00660C_A) — near-unique strings searched unguarded. Digit-free
 # terms (symbols, protein names) are the ambiguous class and always
@@ -204,6 +211,7 @@ class Resolver:
         proposal_min_score: float | None = None,
         proposal_concurrency: int | None = None,
         claim_categories: dict[str, str] | None = None,
+        lit_max_pub_genes: int | None = None,
     ) -> None:
         self.jev = jev
         self.llm = llm or LlmClient()
@@ -230,6 +238,16 @@ class Resolver:
         )
         self.claim_categories = (
             claim_categories or env_cats or proposals.DEFAULT_CLAIM_CATEGORIES
+        )
+        # Literature-search filter: max curated pubmed->gene links a
+        # mentions candidate may carry before it's treated as a
+        # genome-wide study. See LIT_MAX_PUB_GENES for why 50.
+        self.lit_max_pub_genes = (
+            lit_max_pub_genes
+            if lit_max_pub_genes is not None
+            else int(
+                os.environ.get("BIONYM_LIT_MAX_PUB_GENES", LIT_MAX_PUB_GENES)
+            )
         )
         self.ncbi = ncbi or NcbiClient()
         self.icite = icite or IciteClient()
@@ -2112,6 +2130,11 @@ class Resolver:
                 continue
             queries[str(t)] = f"{t}[tiab] AND {organism}[tiab]"
 
+        # Collect candidates first — edge creation waits on the
+        # pubmed->gene-count filter below so all PMIDs hit elink in
+        # one batched call. First query to return a pmid wins its
+        # evidence record.
+        pending: dict[str, dict[str, Any]] = {}
         for term, query in queries.items():
             try:
                 res, evs = self.ncbi.pubmed_search(query)
@@ -2127,34 +2150,63 @@ class Resolver:
                 )
                 continue
             for pmid in res["pmids"]:
-                pm_node = f"pubmed:{pmid}"
-                graph.add_node(
-                    Node(
-                        id=pm_node,
-                        type=NodeType.PUBLICATION,
-                        label=f"PMID {pmid}",
-                        id_namespace="pubmed",
-                    )
+                pending.setdefault(
+                    pmid, {"term": term, "query": query, "evs": evs}
                 )
-                graph.add_edge(
-                    Edge(
-                        subject=subject,
-                        predicate="mentions",
-                        object=pm_node,
-                        confidence=1.0,
-                        evidence=[
-                            Evidence(
-                                source="ncbi_pubmed_search",
-                                endpoint=evs[0].endpoint if evs else "",
-                                summary=evs[0].summary if evs else query,
-                                payload={
-                                    "query": query,
-                                    "matched_term": term,
-                                },
-                            )
-                        ],
-                    )
+
+        try:
+            gene_counts = (
+                self.ncbi.pubmed_gene_counts(list(pending))
+                if pending
+                else {}
+            )
+        except (httpx.HTTPError, ValueError) as e:
+            # degrade-keep: a failed vetting call shouldn't lose the
+            # hits it was meant to vet (same posture as iCite failure)
+            log.warning("literature: gene-count lookup failed: %s", e)
+            gene_counts = {}
+
+        for pmid, hit in pending.items():
+            gc = gene_counts.get(pmid, 0)
+            if gc > self.lit_max_pub_genes:
+                log.info(
+                    "literature: dropping pubmed:%s — %d linked genes "
+                    "(genome-wide, >%d)",
+                    pmid, gc, self.lit_max_pub_genes,
                 )
+                continue
+            pm_node = f"pubmed:{pmid}"
+            graph.add_node(
+                Node(
+                    id=pm_node,
+                    type=NodeType.PUBLICATION,
+                    label=f"PMID {pmid}",
+                    id_namespace="pubmed",
+                )
+            )
+            evs = hit["evs"]
+            graph.add_edge(
+                Edge(
+                    subject=subject,
+                    predicate="mentions",
+                    object=pm_node,
+                    confidence=1.0,
+                    evidence=[
+                        Evidence(
+                            source="ncbi_pubmed_search",
+                            endpoint=evs[0].endpoint if evs else "",
+                            summary=(
+                                evs[0].summary if evs else hit["query"]
+                            ),
+                            payload={
+                                "query": hit["query"],
+                                "matched_term": hit["term"],
+                                "gene_count": gc,
+                            },
+                        )
+                    ],
+                )
+            )
 
     def _propose_claims(
         self, graph: KnowledgeGraph, match: dict[str, Any]

@@ -20,8 +20,9 @@ class SearchNcbi:
     """Answers pubmed_search from a canned {substring: (pmids, count)}
     table; records every query it was asked."""
 
-    def __init__(self, table):
+    def __init__(self, table, gene_counts=None):
         self._table = table
+        self._gene_counts = gene_counts or {}
         self.queries: list[str] = []
 
     def pubmed_search(self, term, retmax=100):
@@ -30,6 +31,9 @@ class SearchNcbi:
             if key in term:
                 return {"pmids": pmids, "count": count}, _EV
         return {"pmids": [], "count": 0}, _EV
+
+    def pubmed_gene_counts(self, pmids):
+        return {p: self._gene_counts.get(p, 0) for p in pmids}
 
 
 class _NoIcite:
@@ -181,3 +185,52 @@ def test_resolve_literature_search_flag():
     g = _r().resolve("672", depth=1, literature_search=False)
     assert not any(e.predicate == "mentions" for e in g.edges)
     assert "literature_search" not in g.metadata["stages"]
+
+
+def test_genomewide_pub_dropped():
+    """A hit with >LIT_MAX_PUB_GENES curated gene links is a
+    genome-wide study — no node, no mentions edge."""
+    from bionym.resolver import LIT_MAX_PUB_GENES
+
+    ncbi = SearchNcbi(
+        {"Rv3701c": (["21035536", "99900001"], 2)},
+        gene_counts={"99900001": LIT_MAX_PUB_GENES + 1},
+    )
+    g = _graph()
+    _resolver(ncbi)._search_literature(g, _match())
+    assert "pubmed:21035536" in g.nodes
+    assert "pubmed:99900001" not in g.nodes
+    assert [e.object for e in g.edges if e.predicate == "mentions"] == [
+        "pubmed:21035536"
+    ]
+
+
+def test_gene_count_boundary_and_evidence():
+    """Exactly-at-threshold stays; the count lands in edge evidence so
+    downstream consumers see why a pmid was kept."""
+    from bionym.resolver import LIT_MAX_PUB_GENES
+
+    ncbi = SearchNcbi(
+        {"Rv3701c": (["99900002"], 1)},
+        gene_counts={"99900002": LIT_MAX_PUB_GENES},
+    )
+    g = _graph()
+    _resolver(ncbi)._search_literature(g, _match())
+    e = next(e for e in g.edges if e.object == "pubmed:99900002")
+    assert e.evidence[0].payload["gene_count"] == LIT_MAX_PUB_GENES
+
+
+def test_gene_count_lookup_failure_keeps_hits():
+    """elink failure degrades to keep — losing the vetting call must
+    not lose the hits it was vetting."""
+
+    class BadCounts(SearchNcbi):
+        def pubmed_gene_counts(self, pmids):
+            import httpx
+
+            raise httpx.ConnectError("nope")
+
+    ncbi = BadCounts({"Rv3701c": (["99900003"], 1)})
+    g = _graph()
+    _resolver(ncbi)._search_literature(g, _match())
+    assert "pubmed:99900003" in g.nodes
