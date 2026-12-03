@@ -12,12 +12,12 @@ protists/fungi), OrthoDB, VEuPathDB OrthoMCL groups (needs VEUPATHDB_API_KEY).
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any
 
 import httpx
 
 from ..evidence import Evidence
+from .common import Throttle, UpstreamError, open_cache, request
 
 log = logging.getLogger(__name__)
 
@@ -30,11 +30,10 @@ class OmaClient:
         # shared client: keep-alive/connection pooling across calls
         # (and across threads — resolver prefetches run in workers).
         self._http = httpx.Client()
-        self._cache = None
-        if cache_dir:
-            import diskcache
-
-            self._cache = diskcache.Cache(os.path.join(cache_dir, "oma"))
+        # ~3 req/s ceiling — OMA is a small academic service, and
+        # resolver prefetch waves would otherwise burst it.
+        self._throttle = Throttle(0.34)
+        self._cache = open_cache(cache_dir, "oma")
 
     def protein_info(
         self, identifier: str
@@ -105,17 +104,22 @@ class OmaClient:
     def _get(self, url: str) -> Any:
         if self._cache is not None and url in self._cache:
             return self._cache[url]
-        try:
-            resp = self._http.get(
-                url, headers={"Accept": "application/json"}, timeout=self.timeout
-            )
-            if resp.status_code != 200:
-                log.info("OMA %s -> %s", url, resp.status_code)
-                return {}
-            data = resp.json()
-        except (httpx.HTTPError, ValueError) as e:
-            log.warning("OMA %s failed: %s", url, e)
+        resp = request(
+            self._http,
+            "GET",
+            url,
+            throttle=self._throttle,
+            timeout=self.timeout,
+            service="OMA",
+            headers={"Accept": "application/json"},
+        )
+        if resp.status_code != 200:
+            log.info("OMA %s -> %s", url, resp.status_code)
             return {}
+        try:
+            data = resp.json()
+        except ValueError:
+            raise UpstreamError(f"OMA {url}: malformed JSON body") from None
         if self._cache is not None:
             self._cache[url] = data
         return data

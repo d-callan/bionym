@@ -200,8 +200,10 @@ def test_render_html_embeds_graph():
 
 
 def test_ncbi_get_retries_then_propagates(monkeypatch):
-    # A persistent transport failure must raise, never degrade to "no
-    # records" (which would fabricate a refused/thinned graph).
+    # A persistent transport failure must raise UpstreamError, never
+    # degrade to "no records" (which would fabricate a refused/thinned
+    # graph) — and never a raw httpx error, which would escape the
+    # resolver's stage isolation and the CLI's error handling.
     client = NcbiClient()
     client._min_interval = 0  # keep the test fast; backoff still stubbed below
     monkeypatch.setattr("bionym.clients.ncbi.time.sleep", lambda *_: None)
@@ -213,7 +215,9 @@ def test_ncbi_get_retries_then_propagates(monkeypatch):
         raise httpx.RemoteProtocolError("peer closed connection")
 
     client._http = SimpleNamespace(get=boom)
-    with pytest.raises(httpx.RemoteProtocolError):
+    from bionym.clients.common import UpstreamError
+
+    with pytest.raises(UpstreamError):
         client._get("https://example.test/x")
     assert calls == 3
 

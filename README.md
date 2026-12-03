@@ -22,6 +22,30 @@ evidence states how, e.g. `matched_on`, GO evidence codes, OMA
 `rel_type`), **<1.0 = JEV judged it** (`jev_question_id` records which
 question). Sub-1.0 scores are comparable only to each other.
 
+Edges also carry `scored`. When a JEV chunk fails mid-resolve, the two
+kinds of candidates are treated differently, deliberately:
+
+- **API-derived candidates** (e.g. GEO/GXA datasets a database asserts
+  measured the gene) stay in the graph with `scored: false`. They are
+  real database facts — the judging gap is disclosed, not hidden, and
+  their `confidence` 0.0 must be read as *unscored*, never as *judged
+  irrelevant*.
+- **LLM-generated claims** are dropped entirely when verification
+  fails. Model output earns its place in the graph only by passing the
+  judge; an unverified generated claim is noise, while an unverified
+  database fact is still a fact.
+
+Related failure contract: transient upstream failures (timeouts, 429,
+5xx) retry and then raise `UpstreamError` rather than degrading to "no
+data" — enrichment stages abort with a `<stage>:fetch_failed` marker in
+`metadata.stages` plus a `metadata.warnings` entry, while identity
+resolution fails the job outright. A green job must never ship a graph
+that silently pretends a failed fetch was an empty result. Warnings are
+printed to stderr by the CLI and rendered as a banner in the HTML
+report. Filtering by `--min-confidence` drops unscored edges (their 0.0
+is a placeholder, not a judgment) but records the count dropped in
+`metadata.warnings`.
+
 ## Status
 
 All pipeline stages implemented: S0 (ID classification), S1 (entity

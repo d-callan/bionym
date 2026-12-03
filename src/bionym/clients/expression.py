@@ -13,13 +13,13 @@ NcbiClient.geo_datasets_for_gene) covers much of the same upstream data.
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any
 
 import httpx
 
 from ..evidence import Evidence
 from ..species import same_species
+from .common import Throttle, UpstreamError, open_cache, request
 
 log = logging.getLogger(__name__)
 
@@ -33,11 +33,9 @@ class ExpressionAtlasClient:
         # shared client: keep-alive/connection pooling across calls
         # (and across threads — resolver prefetches run in workers).
         self._http = httpx.Client()
-        self._cache = None
-        if cache_dir:
-            import diskcache
-
-            self._cache = diskcache.Cache(os.path.join(cache_dir, "gxa"))
+        # ~3 req/s ceiling — EBI asks bulk users to pace themselves.
+        self._throttle = Throttle(0.34)
+        self._cache = open_cache(cache_dir, "gxa")
 
     def experiments_for_gene(
         self, symbol: str, organism: str | None = None
@@ -80,15 +78,22 @@ class ExpressionAtlasClient:
         cache_key = url + "?" + "&".join(f"{k}={v}" for k, v in sorted(params.items()))
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
-        try:
-            resp = self._http.get(url, params=params, timeout=self.timeout)
-            if resp.status_code != 200:
-                log.info("GXA %s -> %s", url, resp.status_code)
-                return {}
-            data = resp.json()
-        except (httpx.HTTPError, ValueError) as e:
-            log.warning("GXA %s failed: %s", url, e)
+        resp = request(
+            self._http,
+            "GET",
+            url,
+            throttle=self._throttle,
+            timeout=self.timeout,
+            service="GXA",
+            params=params,
+        )
+        if resp.status_code != 200:
+            log.info("GXA %s -> %s", url, resp.status_code)
             return {}
+        try:
+            data = resp.json()
+        except ValueError:
+            raise UpstreamError(f"GXA {url}: malformed JSON body") from None
         if self._cache is not None:
             self._cache[cache_key] = data
         return data
@@ -235,15 +240,18 @@ class ExpressionAtlasClient:
     def _get_text(self, url: str) -> str | None:
         if self._cache is not None and url in self._cache:
             return self._cache[url]
-        try:
-            resp = self._http.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
-                log.info("GXA %s -> %s", url, resp.status_code)
-                return None
-            text = resp.text
-        except httpx.HTTPError as e:
-            log.warning("GXA %s failed: %s", url, e)
+        resp = request(
+            self._http,
+            "GET",
+            url,
+            throttle=self._throttle,
+            timeout=self.timeout,
+            service="GXA",
+        )
+        if resp.status_code != 200:
+            log.info("GXA %s -> %s", url, resp.status_code)
             return None
+        text = resp.text
         if self._cache is not None:
             self._cache[url] = text
         return text

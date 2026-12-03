@@ -7,15 +7,18 @@ the JEV answers.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 
+from .clients.common import UpstreamError
 from .clients.expression import ExpressionAtlasClient
 from .clients.icite import IciteClient
 from .clients.kegg import KeggClient
@@ -88,6 +91,33 @@ def _tier2_ok(term: str) -> bool:
 # explode. See _s5_expression.
 S5_MAX_CANDIDATES = 250
 S5_ASK_CHUNK = 50
+
+
+# Claim/condition node ids cap at this many characters of normalized
+# claim text before a disambiguating hash suffix kicks in. The id stays
+# human-readable either way — the full untruncated claim is always the
+# node's label, which is what report/web views render.
+_CLAIM_ID_CHARS = 80
+
+
+def _claim_key(claim: str) -> str:
+    """Claim text -> node-id key: unicode-normalized, whitespace-collapsed,
+    case-folded, length-capped with a short hash suffix when truncated.
+
+    Case-folding is deliberate: two claims differing only in case are
+    the same claim, and merging them surfaces independent support (two
+    datasets/papers reporting it) on one node. The hash suffix exists
+    only so that two *distinct* long claims sharing a prefix don't
+    merge — a collision would be silent evidence fabrication. The full
+    claim text lives on the node label regardless.
+    """
+    key = re.sub(
+        r"\s+", " ", unicodedata.normalize("NFKC", claim)
+    ).strip().lower()
+    if len(key) <= _CLAIM_ID_CHARS:
+        return key
+    digest = hashlib.sha1(key.encode()).hexdigest()[:8]
+    return f"{key[:_CLAIM_ID_CHARS]}~{digest}"
 
 
 def _score(ans: dict[str, Any]) -> float:
@@ -260,7 +290,10 @@ class Resolver:
     def resolve(
         self,
         identifier: str,
-        depth: int = 1,
+        # Stages 0-6 are all deterministic/JEV work — none requires the
+        # LLM. (The LLM-consuming passes are gated by `propose` and
+        # `summarize`, not depth.) This matches the CLI default.
+        depth: int = 6,
         summarize: bool = False,
         propose: bool = True,
         literature_search: bool = True,
@@ -305,24 +338,44 @@ class Resolver:
             graph.mark_stage("s1_resolve")
 
         if depth >= 2 and match:
-            self._s2_assemblies(match, graph)
-            graph.mark_stage("s2_assemblies")
+            self._run_stage(
+                "s2_assemblies", graph, self._s2_assemblies, match, graph
+            )
 
         if depth >= 3 and match:
-            self._s3_orthologs(identifier, match, graph)
-            graph.mark_stage("s3_orthologs")
+            self._run_stage(
+                "s3_orthologs",
+                graph,
+                self._s3_orthologs,
+                identifier,
+                match,
+                graph,
+            )
 
         if depth >= 4 and match:
-            self._s4_annotate(identifier, match, graph)
-            graph.mark_stage("s4_annotate")
+            self._run_stage(
+                "s4_annotate",
+                graph,
+                self._s4_annotate,
+                identifier,
+                match,
+                graph,
+            )
 
         if depth >= 5 and match:
-            self._s5_expression(identifier, match, graph)
-            graph.mark_stage("s5_expression")
+            self._run_stage(
+                "s5_expression",
+                graph,
+                self._s5_expression,
+                identifier,
+                match,
+                graph,
+            )
 
         if depth >= 6 and match:
-            self._s6_remap(identifier, match, graph)
-            graph.mark_stage("s6_remap")
+            self._run_stage(
+                "s6_remap", graph, self._s6_remap, identifier, match, graph
+            )
 
         if match:
             # PubMed text-search mentions — curated elink `cited_in`
@@ -331,11 +384,17 @@ class Resolver:
             # proposals so mentions nodes flow through enrichment and
             # triage like every other publication.
             if literature_search:
-                self._search_literature(graph, match)
-                graph.mark_stage("literature_search")
+                self._run_stage(
+                    "literature_search",
+                    graph,
+                    self._search_literature,
+                    graph,
+                    match,
+                )
             if propose:
-                self._propose_claims(graph, match)
-                graph.mark_stage("proposals")
+                self._run_stage(
+                    "proposals", graph, self._propose_claims, graph, match
+                )
             if summarize:
                 try:
                     self.summarize(graph, match)
@@ -359,6 +418,30 @@ class Resolver:
             "by_stage": llm_log,
         }
         return graph
+
+    @staticmethod
+    def _run_stage(
+        name: str, graph: KnowledgeGraph, fn, *args
+    ) -> None:
+        """Run one enrichment stage, isolating upstream fetch failures.
+
+        Enrichment stages (S2-S6, literature search) are best-effort by
+        design, but a failed fetch must never masquerade as "no data":
+        on UpstreamError the stage is marked ``<name>:fetch_failed``
+        (machine-readable, unlike a log line) and a warning lands in
+        metadata so the green job visibly discloses what it's missing.
+        Identity stages (S0/S1) don't go through here — a wrong answer
+        there is worse than no answer, so they propagate.
+        """
+        try:
+            fn(*args)
+            graph.mark_stage(name)
+        except UpstreamError as e:
+            log.warning("%s aborted on upstream failure: %s", name, e)
+            graph.mark_stage(f"{name}:fetch_failed")
+            graph.metadata.setdefault("warnings", []).append(
+                f"{name}: upstream fetch failed — enrichment incomplete ({e})"
+            )
 
     @staticmethod
     def _map(fn, items, workers: int = 8) -> list:
@@ -1688,7 +1771,8 @@ class Resolver:
         # whole chunk is embedded in JEV's state, and one giant ask
         # overflows the context (BRCA1's ~1.7k hits did). A failed chunk
         # is skipped rather than killing the resolve; its candidates are
-        # left unscored and sort to the bottom below.
+        # left unscored (scored=False on their edges) and sort to the
+        # bottom below.
         scored: list[tuple[dict[str, Any], dict[str, Any], str]] = []
         for start, chunk, batch in self._ask_chunks(
             candidates,
@@ -1738,12 +1822,22 @@ class Resolver:
                     },
                 )
             )
+            # Unscored contract: when the JEV chunk failed, `ans` is {} —
+            # the candidate was never judged. These are API-derived
+            # candidates (a database asserts the measurement exists), so
+            # they stay in the graph but carry scored=False: confidence
+            # 0.0 here must never be read as "judged irrelevant". The
+            # opposite policy applies to LLM-generated claims, which are
+            # dropped when verification fails (_propose_claims) — model
+            # output earns its place only by passing the judge, while
+            # database facts merely disclose the judging gap.
             graph.add_edge(
                 Edge(
                     subject=match.get("anchor") or identifier,
                     predicate="measured_in",
                     object=node_id,
                     confidence=_score(ans),
+                    scored=bool(ans),
                     jev_question_id=qid,
                     evidence=evidence,
                 )
@@ -2134,15 +2228,16 @@ class Resolver:
         # pubmed->gene-count filter below so all PMIDs hit elink in
         # one batched call. First query to return a pmid wins its
         # evidence record.
+        # No per-term error catching: failures propagate UpstreamError
+        # out of the stage, which _run_stage marks fetch_failed. Partial
+        # results belong in the graph only when the partiality is
+        # disclosed where it's consumed (S5's per-edge scored=False);
+        # a failed term produces no edges, so there's nothing to hang
+        # disclosure on — a half-populated mentions set would silently
+        # misrepresent the literature. The stage is the unit of honesty.
         pending: dict[str, dict[str, Any]] = {}
         for term, query in queries.items():
-            try:
-                res, evs = self.ncbi.pubmed_search(query)
-            except (httpx.HTTPError, ValueError) as e:
-                # best-effort stage — one bad term shouldn't kill the
-                # resolve; transient NCBI errors already retried in _get
-                log.warning("literature search %r failed: %s", query, e)
-                continue
+            res, evs = self.ncbi.pubmed_search(query)
             if res["count"] > LIT_FLOOD_HITS:
                 log.info(
                     "literature: dropping term %r — %d hits (flood)",
@@ -2154,17 +2249,13 @@ class Resolver:
                     pmid, {"term": term, "query": query, "evs": evs}
                 )
 
-        try:
-            gene_counts = (
-                self.ncbi.pubmed_gene_counts(list(pending))
-                if pending
-                else {}
-            )
-        except (httpx.HTTPError, ValueError) as e:
-            # degrade-keep: a failed vetting call shouldn't lose the
-            # hits it was meant to vet (same posture as iCite failure)
-            log.warning("literature: gene-count lookup failed: %s", e)
-            gene_counts = {}
+        # Same strict posture for the vetting call: degrade-keep would
+        # admit UNvetted hits — potentially genome-wide papers this
+        # filter exists to exclude — which is worse than losing the
+        # mentions outright. Failure -> stage fetch_failed.
+        gene_counts = (
+            self.ncbi.pubmed_gene_counts(list(pending)) if pending else {}
+        )
 
         for pmid, hit in pending.items():
             gc = gene_counts.get(pmid, 0)
@@ -2501,7 +2592,7 @@ class Resolver:
     ) -> None:
         """Add the claim/condition node + edge for one JEV-scored proposal."""
         prefix = "condition" if ntype == NodeType.CONDITION else "claim"
-        obj = f"{prefix}:{p['claim'].lower()}"
+        obj = f"{prefix}:{_claim_key(p['claim'])}"
         # None-attrs stay off the node — same rule add_node applies
         # when merging into an existing node (no "category": null).
         graph.add_node(

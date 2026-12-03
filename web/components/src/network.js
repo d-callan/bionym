@@ -227,8 +227,9 @@ export function BionymNetwork(el, graph, opts = {}) {
         return `M${s.x},${s.y} C${mx},${s.y} ${mx},${ob.y} ${ob.x},${ob.y}`;
       })
       .attr("stroke", "#718096")
-      .attr("stroke-opacity", e => 0.12 + 0.88 * e.confidence)
-      .attr("stroke-width", e => 0.5 + 2.5 * e.confidence);
+      .attr("stroke-opacity", e => e.scored === false ? 0.35 : 0.12 + 0.88 * e.confidence)
+      .attr("stroke-width", e => e.scored === false ? 1 : 0.5 + 2.5 * e.confidence)
+      .attr("stroke-dasharray", e => e.scored === false ? "4 3" : null);
 
     function applyEgo(id) {
       const nbs = nb(id);

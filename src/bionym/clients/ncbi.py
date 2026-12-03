@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 
 from ..evidence import Evidence
+from .common import UpstreamError, open_cache
 
 log = logging.getLogger(__name__)
 
@@ -47,11 +48,7 @@ class NcbiClient:
         # below the cap (~8/s, ~2.5/s) keeps retries from amplifying it.
         self._min_interval = 0.12 if self.api_key else 0.4
         self._retmax = 20
-        self._cache = None
-        if cache_dir:
-            import diskcache
-
-            self._cache = diskcache.Cache(os.path.join(cache_dir, "ncbi"))
+        self._cache = open_cache(cache_dir, "ncbi")
 
     # -- public API --------------------------------------------------------
 
@@ -611,11 +608,14 @@ class NcbiClient:
         parse: str = "json",
     ) -> Any:
         params = dict(params or {})
-        if self.api_key:
-            params["api_key"] = self.api_key
+        # Cache key is built BEFORE the api key goes in: responses don't
+        # depend on which valid key was used, and writing keys into
+        # plaintext cache keys would leak them on shared filesystems.
         cache_key = url + "?" + "&".join(f"{k}={v}" for k, v in sorted(params.items()))
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
+        if self.api_key:
+            params["api_key"] = self.api_key
 
         # Transient failures retry 3x, then propagate: a dropped connection
         # or 429/5xx must NOT degrade to "no records" — that would fabricate
@@ -635,19 +635,42 @@ class NcbiClient:
                 resp = self._http.get(url, params=params, timeout=self.timeout)
                 if resp.status_code == 429 or resp.status_code >= 500:
                     resp.raise_for_status()  # transient — retry below
+                if resp.status_code in (401, 403):
+                    # Auth rejected (revoked/expired key) must never
+                    # degrade to empty: every lookup would look like a
+                    # miss and the job would go green on an empty graph.
+                    raise UpstreamError(
+                        f"NCBI auth rejected ({resp.status_code}) for {url}: "
+                        f"{resp.text[:200]}"
+                    )
                 if resp.status_code != 200:
                     log.warning(
                         "NCBI %s -> %s: %s",
                         url, resp.status_code, resp.text[:200],
                     )
                     return {} if parse == "json" else ""
-                data = resp.text if parse == "text" else resp.json()
+                try:
+                    data = resp.text if parse == "text" else resp.json()
+                except ValueError:
+                    # A malformed body is malformed on every retry —
+                    # retrying burns the rate budget for a guaranteed
+                    # failure. Raise immediately.
+                    raise UpstreamError(
+                        f"NCBI {url}: malformed JSON body"
+                    ) from None
                 if self._cache is not None:
                     self._cache[cache_key] = data
                 return data
-            except (httpx.HTTPError, ValueError) as e:
+            except httpx.HTTPError as e:
                 if attempt == 2:
-                    raise
+                    # Must be UpstreamError, not the raw httpx error:
+                    # resolver stage isolation and the CLI catch key on
+                    # it — a raw exception would kill the whole resolve
+                    # with a bare traceback instead of a fetch_failed
+                    # stage marker or a clean exit 2.
+                    raise UpstreamError(
+                        f"NCBI {url} failed after 3 attempts: {e}"
+                    ) from e
                 wait = 0.5 * (attempt + 1)
                 log.warning(
                     "NCBI %s attempt %d failed (%s); retrying in %.1fs",
