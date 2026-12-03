@@ -647,7 +647,12 @@ def serialize_graph(graph: Any, max_edges: int = SUMMARY_EDGES_MAX) -> str:
         for e in edges[:max_edges]:
             s = _node_label(graph, e.subject)
             o = _node_label(graph, e.object)
-            lines.append(f"  {s} -{pred}-> {o} ({e.confidence:.2f})")
+            # scored=False means never judged — the 0.0 is a placeholder,
+            # NOT a verdict. Rendering it as a number lets the summary
+            # LLM and the judge read "no support" into "never evaluated",
+            # manufacturing false-negative claims JEV then verifies.
+            conf = f"{e.confidence:.2f}" if e.scored else "unscored"
+            lines.append(f"  {s} -{pred}-> {o} ({conf})")
         if len(edges) > max_edges:
             lines.append(f"  ... {len(edges) - max_edges} more")
     return "\n".join(lines)

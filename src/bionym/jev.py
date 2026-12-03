@@ -139,6 +139,10 @@ class JevClient:
                         )
                     )
                 return merged
+        if not self.mock:
+            # Malformed/partial batches are rejected at the boundary —
+            # see validate() for why strict beats partial here.
+            self.validate(questions, answers)
         self.usage_log.append(
             {
                 "stage": stage,
@@ -220,11 +224,51 @@ class JevClient:
             raise JevError(
                 f"JEV API error {resp.status_code}: {resp.text[:500]}"
             )
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError:
+            raise JevError("JEV API returned a malformed JSON body") from None
         answers, usage = data.get("answers", {}), data.get("usage", {})
         if self._cache is not None:
             self._cache[key] = {"answers": answers, "usage": usage}
         return answers, usage
+
+    @staticmethod
+    def validate(
+        questions: dict[str, dict[str, Any]],
+        answers: dict[str, dict[str, Any]],
+    ) -> None:
+        """Every question must have a well-formed answer, or the batch is
+        rejected wholesale as a JevError.
+
+        Rationale: downstream stages consume answers by direct indexing
+        (``answers["rank"]["choice"]``). A partially-answered or malformed
+        batch — model drift, a non-TypeSafe backend via JEV_BASE_URL,
+        truncated JSON — would otherwise crash mid-pipeline with a raw
+        KeyError, bypassing the CLI's clean exit-2 failure contract.
+        Rejecting the whole batch is safe because every caller either
+        propagates JevError (identity stages) or degrades the chunk
+        (batch stages) — both paths already exist for transport errors.
+
+        An answer is well-formed when it carries the value key required
+        for its question type. Extra keys (legend, probabilities,
+        confidence) are passed through untouched.
+        """
+        required = {"choice": "choice", "score": "score", "noul": "noul"}
+        for qid, q in questions.items():
+            ans = answers.get(qid)
+            if not isinstance(ans, dict):
+                raise JevError(
+                    f"JEV answer missing for question {qid!r} "
+                    f"(got {len(answers)} answers for {len(questions)} questions)"
+                )
+            key = required.get(q.get("type"))
+            if key is None or key not in ans:
+                raise JevError(
+                    f"JEV answer for {qid!r} malformed: expected {key!r} "
+                    f"for a {q.get('type')!r} question, got keys "
+                    f"{sorted(ans)}"
+                )
 
     @staticmethod
     def _mock_answers(

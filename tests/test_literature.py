@@ -220,17 +220,22 @@ def test_gene_count_boundary_and_evidence():
     assert e.evidence[0].payload["gene_count"] == LIT_MAX_PUB_GENES
 
 
-def test_gene_count_lookup_failure_keeps_hits():
-    """elink failure degrades to keep — losing the vetting call must
-    not lose the hits it was vetting."""
+def test_gene_count_lookup_failure_propagates():
+    """elink failure kills the stage — degrade-keep would admit
+    UNvetted hits, potentially genome-wide papers the filter exists
+    to exclude, which is worse than losing the mentions. UpstreamError
+    propagates to _run_stage, which marks the stage fetch_failed."""
 
     class BadCounts(SearchNcbi):
         def pubmed_gene_counts(self, pmids):
-            import httpx
+            from bionym.clients.common import UpstreamError
 
-            raise httpx.ConnectError("nope")
+            raise UpstreamError("elink down")
 
     ncbi = BadCounts({"Rv3701c": (["99900003"], 1)})
     g = _graph()
-    _resolver(ncbi)._search_literature(g, _match())
-    assert "pubmed:99900003" in g.nodes
+    from bionym.clients.common import UpstreamError
+
+    with pytest.raises(UpstreamError):
+        _resolver(ncbi)._search_literature(g, _match())
+    assert "pubmed:99900003" not in g.nodes

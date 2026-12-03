@@ -317,7 +317,14 @@ def _projection(graph: Any, edge_idxs: list[int], anchor: set[str]) -> dict:
                 graph.edges[i].subject,
                 graph.edges[i].predicate,
                 graph.edges[i].object,
-                round(graph.edges[i].confidence, 3),
+                # scored=False means never judged — 0.0 is a placeholder,
+                # not a verdict. Emit a string so the LLM can't read
+                # "no support" into "never evaluated".
+                (
+                    round(graph.edges[i].confidence, 3)
+                    if graph.edges[i].scored
+                    else "unscored"
+                ),
             ]
             for i in kept
         ],
@@ -456,7 +463,11 @@ def build_answer_messages(
         f"{scope} in the user message — never outside knowledge. "
         "The graph maps the identifier to gene records, assemblies, "
         "orthologs, annotations, and expression datasets; every edge has a "
-        "confidence score and provenance. If the graph doesn't contain the "
+        "confidence score and provenance — except edges marked unscored, "
+        "which reached the graph from a database but were never "
+        "confidence-judged (an upstream failure); treat them as known-but-"
+        "unevaluated facts, not as weak or absent evidence. If the graph "
+        "doesn't contain the "
         "answer, say so. Respond as JSON: "
         '{"answer": "<plain prose>", "cited_nodes": ["<node id>", ...]}'
     )

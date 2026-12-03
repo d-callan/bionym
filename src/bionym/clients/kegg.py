@@ -10,12 +10,12 @@ speaks TSV, not JSON. No auth required.
 from __future__ import annotations
 
 import logging
-import os
 from typing import Any
 
 import httpx
 
 from ..evidence import Evidence
+from .common import Throttle, open_cache, request
 
 log = logging.getLogger(__name__)
 
@@ -28,11 +28,9 @@ class KeggClient:
         # shared client: keep-alive/connection pooling across calls
         # (and across threads — resolver prefetches run in workers).
         self._http = httpx.Client()
-        self._cache = None
-        if cache_dir:
-            import diskcache
-
-            self._cache = diskcache.Cache(os.path.join(cache_dir, "kegg"))
+        # KEGG asks for <= 3 req/s.
+        self._throttle = Throttle(0.34)
+        self._cache = open_cache(cache_dir, "kegg")
 
     def pathways_for_gene(
         self, kegg_gene_id: str
@@ -91,15 +89,18 @@ class KeggClient:
     def _get_text(self, url: str) -> str:
         if self._cache is not None and url in self._cache:
             return self._cache[url]
-        try:
-            resp = self._http.get(url, timeout=self.timeout)
-            if resp.status_code != 200:
-                log.info("KEGG %s -> %s", url, resp.status_code)
-                return ""
-            text = resp.text
-        except httpx.HTTPError as e:
-            log.warning("KEGG %s failed: %s", url, e)
+        resp = request(
+            self._http,
+            "GET",
+            url,
+            throttle=self._throttle,
+            timeout=self.timeout,
+            service="KEGG",
+        )
+        if resp.status_code != 200:
+            log.info("KEGG %s -> %s", url, resp.status_code)
             return ""
+        text = resp.text
         if self._cache is not None:
             self._cache[url] = text
         return text

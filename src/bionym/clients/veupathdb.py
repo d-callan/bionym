@@ -33,6 +33,7 @@ from typing import Any
 import httpx
 
 from ..evidence import Evidence
+from .common import Throttle, UpstreamError, open_cache, request
 
 log = logging.getLogger(__name__)
 
@@ -108,11 +109,10 @@ class VEuPathDBClient:
         # shared client: keep-alive/connection pooling across calls
         # (and across threads — resolver prefetches run in workers).
         self._http = httpx.Client()
-        self._cache = None
-        if cache_dir:
-            import diskcache
-
-            self._cache = diskcache.Cache(os.path.join(cache_dir, "veupathdb"))
+        # ~2 req/s ceiling — VEuPathDB/OrthoMCL are small academic
+        # services, and OrthoMCL member probes fan out in parallel.
+        self._throttle = Throttle(0.5)
+        self._cache = open_cache(cache_dir, "veupathdb")
 
     def lookup_gene(
         self, gene_id: str
@@ -448,26 +448,35 @@ class VEuPathDBClient:
         cache_key = url + "|" + json.dumps(body, sort_keys=True)
         if self._cache is not None and cache_key in self._cache:
             return self._cache[cache_key]
-        headers = {}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
-        try:
-            resp = self._http.post(url, json=body, headers=headers, timeout=self.timeout)
-            if resp.status_code == 401 and not self.api_key:
-                log.info(
-                    "VEuPathDB requires an API key (register at "
-                    "veupathdb.org user profile); set VEUPATHDB_API_KEY"
-                )
-                return {}
-            if resp.status_code != 200:
-                log.warning(
-                    "VEuPathDB %s -> %s: %s", url, resp.status_code, resp.text[:200]
-                )
-                return {}
-            data = resp.json()
-        except (httpx.HTTPError, ValueError) as e:
-            log.warning("VEuPathDB %s failed: %s", url, e)
+        if not self.api_key:
+            # Expected absence, not a failure: since release 71 every
+            # lookup 401s without a registered-user key, so skip the
+            # request entirely. Callers see "no data" and fall back to
+            # NCBI, exactly as the class docstring promises.
+            log.info(
+                "VEuPathDB requires an API key (register at "
+                "veupathdb.org user profile); set VEUPATHDB_API_KEY"
+            )
             return {}
+        resp = request(
+            self._http,
+            "POST",
+            url,
+            throttle=self._throttle,
+            timeout=self.timeout,
+            service="VEuPathDB",
+            json=body,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+        )
+        if resp.status_code != 200:
+            log.warning(
+                "VEuPathDB %s -> %s: %s", url, resp.status_code, resp.text[:200]
+            )
+            return {}
+        try:
+            data = resp.json()
+        except ValueError:
+            raise UpstreamError(f"VEuPathDB {url}: malformed JSON body") from None
         if self._cache is not None:
             self._cache[cache_key] = data
         return data

@@ -36,7 +36,7 @@ export function BionymDetail(el, opts = {}) {
           const on = byId[other];
           return `<li>${e.subject === n.id ? "→" : "←"} ${esc(e.predicate)} ` +
             `${esc(on ? on.label || other : other)} ` +
-            `<span class="bn-conf">${e.confidence.toFixed(2)}</span></li>`;
+            `<span class="bn-conf">${e.scored === false ? "unscored" : e.confidence.toFixed(2)}</span></li>`;
         }).join("") + `</ul><div class="bn-d-actions">` +
         // outer check hides the label too; externalLink alone would show bare text
         (safeHref(n.url) ? externalLink(n.url, "source ↗", "bn-d-source") : "") +

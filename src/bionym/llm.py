@@ -134,7 +134,11 @@ class LlmClient:
                 err = LlmError(
                     f"LLM API error {resp.status_code}: {resp.text[:500]}"
                 )
-                if resp.status_code < 500:
+                # 429 is transient rate limiting, not a permanent
+                # failure — shared gateways (OpenRouter free tiers,
+                # institutional hubs) return it under modest concurrency.
+                # Other 4xx fail fast: retrying cannot fix them.
+                if resp.status_code < 500 and resp.status_code != 429:
                     raise err
             if attempt < 2:
                 # long spacing: a gateway-504'd generation may still be

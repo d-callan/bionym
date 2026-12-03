@@ -11,6 +11,7 @@ import typer
 from dotenv import load_dotenv
 
 from .ask import ask_graph
+from .clients.common import UpstreamError
 from .clients.icite import IciteClient
 from .clients.ncbi import NcbiClient
 from .clients.veupathdb import VEuPathDBClient
@@ -74,10 +75,16 @@ def resolve(
         lit_max_pub_genes=lit_max_pub_genes,
         claim_categories=parse_categories(claim_categories) or None,
     )
-    graph = resolver.resolve(
-        identifier, depth=depth, summarize=summarize, propose=propose,
-        literature_search=literature_search,
-    )
+    try:
+        graph = resolver.resolve(
+            identifier, depth=depth, summarize=summarize, propose=propose,
+            literature_search=literature_search,
+        )
+    except (JevError, LlmError, UpstreamError) as e:
+        # Upstream/auth failure during identity resolution is a loud,
+        # honest job failure — never a silently empty graph.
+        typer.secho(str(e), err=True, fg=typer.colors.RED)
+        raise typer.Exit(2)
     graph.filter_by_confidence(min_confidence)
     graph.to_json(out)
 
@@ -86,6 +93,10 @@ def resolve(
         f"wrote {out}: {len(graph.nodes)} nodes, {len(graph.edges)} edges, "
         f"jev tokens in={usage['input_tokens']} out={usage['output_tokens']}"
     )
+    # Disclosure is only real if a human sees it — Galaxy shows stderr
+    # in the job view, and nobody opens the raw JSON.
+    for w in graph.metadata.get("warnings") or []:
+        typer.secho(f"warning: {w}", err=True, fg=typer.colors.YELLOW)
     if report:
         from .report import write_report
 
@@ -118,7 +129,11 @@ def summarize(
         ..., help="Existing graph JSON from `bionym resolve`."
     ),
     out: Optional[Path] = typer.Option(
-        None, "-o", "--out", help="Output path (default: overwrite input)."
+        None,
+        "-o",
+        "--out",
+        help="Output path (default: <input>.summary.json — in-place overwrite "
+        "is opt-in via --out, since the input is a provenance artifact).",
     ),
     mock_jev: bool = typer.Option(False, "--mock-jev", help="Offline dev: no API key needed."),
     mock_llm: bool = typer.Option(False, "--mock-llm", help="Offline dev: canned LLM proposals."),
@@ -146,7 +161,7 @@ def summarize(
         typer.echo(f"[{s['confidence']:.2f}] {s['claim']}")
     if not summary:
         typer.echo("no summary claims produced")
-    dest = out or graph_json
+    dest = out or graph_json.with_name(graph_json.stem + ".summary.json")
     graph.to_json(dest)
     typer.echo(f"wrote {dest}")
 

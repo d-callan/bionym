@@ -17,6 +17,12 @@ from .evidence import Evidence
 
 log = logging.getLogger(__name__)
 
+# Serialized-graph format version, stamped into metadata by to_json and
+# checked by from_json. Bump on any breaking model change and add a
+# migration step below — Galaxy datasets are permanent user artifacts,
+# so every released version must load every older one (or fail loud).
+SCHEMA_VERSION = 1
+
 # hostnames the browser's URL parser also accepts; urlsplit is more lenient
 # (spaces, "%"), and a url the browser rejects would hide the template link
 _HOST_RE = re.compile(r"[a-z0-9._-]+|[0-9a-f:.]+")  # name, or IPv6 (brackets stripped)
@@ -129,6 +135,12 @@ class Edge(BaseModel):
     predicate: str  # e.g. "is_a", "resolved_to", "in_organism", "in_assembly"
     object: str
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    # False means judging was attempted but failed (a JEV chunk error):
+    # confidence carries no information and must not be read as "judged
+    # irrelevant". Only API-derived candidates (never LLM-generated
+    # claims, which are dropped unverified instead) enter the graph
+    # unscored — see resolver._s5_expression.
+    scored: bool = True
     probabilities: dict[str, float] = Field(default_factory=dict)
     jev_question_id: str = ""
     evidence: list[Evidence] = Field(default_factory=list)
@@ -137,8 +149,23 @@ class Edge(BaseModel):
 class KnowledgeGraph(BaseModel):
     nodes: dict[str, Node] = Field(default_factory=dict)
     _stage_t: float = PrivateAttr(default_factory=time.monotonic)
+    # (subject, predicate, object) -> Edge, kept in sync with the edges
+    # list so add_edge dedups in O(1) instead of scanning every edge —
+    # the scan made pub-dense resolves quadratic (~1.4k-edge median was
+    # fine; 10k-edge genes were minutes of pure Python).
+    _edge_index: dict[tuple[str, str, str], Edge] = PrivateAttr(
+        default_factory=dict
+    )
     edges: list[Edge] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    def model_post_init(self, context: Any, /) -> None:
+        self._reindex()
+
+    def _reindex(self) -> None:
+        self._edge_index = {
+            (e.subject, e.predicate, e.object): e for e in self.edges
+        }
 
     def add_node(self, node: Node) -> Node:
         """Insert or merge a node (later attrs enrich, don't clobber)."""
@@ -162,31 +189,43 @@ class KnowledgeGraph(BaseModel):
         confidence keeps the max, and provenance fields come from the
         higher-confidence claim.
         """
-        for existing in self.edges:
-            if (
-                existing.subject == edge.subject
-                and existing.predicate == edge.predicate
-                and existing.object == edge.object
-            ):
-                if edge.confidence > existing.confidence:
-                    existing.confidence = edge.confidence
-                    existing.probabilities = dict(edge.probabilities)
-                    existing.jev_question_id = edge.jev_question_id
-                elif not existing.jev_question_id:
-                    existing.jev_question_id = edge.jev_question_id
-                for ev in edge.evidence:
-                    # Evidence equality includes retrieved_at, which
-                    # always differs — compare the claim fields instead
-                    if not any(
-                        ev.source == e.source
-                        and ev.endpoint == e.endpoint
-                        and ev.summary == e.summary
-                        and ev.payload == e.payload
-                        for e in existing.evidence
-                    ):
-                        existing.evidence.append(ev)
-                return existing
+        key = (edge.subject, edge.predicate, edge.object)
+        existing = self._edge_index.get(key)
+        if existing is not None:
+            if edge.confidence > existing.confidence:
+                existing.confidence = edge.confidence
+                existing.probabilities = dict(edge.probabilities)
+                existing.jev_question_id = edge.jev_question_id
+                # Never copy scored=False onto a scored edge: a
+                # never-judged duplicate must not erase an actual
+                # verdict. (Today unscored edges always carry
+                # confidence 0.0 and can't reach this branch, but
+                # nothing enforces that invariant — don't rely on it.)
+                if edge.scored:
+                    existing.scored = True
+            elif not existing.jev_question_id:
+                existing.jev_question_id = edge.jev_question_id
+            # a later scored judgment lifts an unscored edge even when
+            # its confidence doesn't exceed the placeholder 0.0
+            if edge.scored and not existing.scored:
+                existing.scored = True
+                existing.confidence = edge.confidence
+                existing.probabilities = dict(edge.probabilities)
+                existing.jev_question_id = edge.jev_question_id
+            for ev in edge.evidence:
+                # Evidence equality includes retrieved_at, which
+                # always differs — compare the claim fields instead
+                if not any(
+                    ev.source == e.source
+                    and ev.endpoint == e.endpoint
+                    and ev.summary == e.summary
+                    and ev.payload == e.payload
+                    for e in existing.evidence
+                ):
+                    existing.evidence.append(ev)
+            return existing
         self.edges.append(edge)
+        self._edge_index[key] = edge
         return edge
 
     def mark_stage(self, name: str) -> None:
@@ -206,25 +245,65 @@ class KnowledgeGraph(BaseModel):
     def filter_by_confidence(self, min_confidence: float) -> "KnowledgeGraph":
         """Drop edges below `min_confidence`, then nodes left with no edges.
 
-        The query node (metadata['query']) is always kept so the graph
-        retains a root even when everything is filtered out.
+        The root node (metadata['query'], falling back to
+        metadata['input']) is always kept so the graph retains an
+        anchor even when everything is filtered out.
         """
         if min_confidence <= 0:
             return self
+        # Unscored edges carry confidence 0.0 as a placeholder, not a
+        # judgment — dropping them is defensible (they can't meet any
+        # threshold they were never measured against), but their
+        # absence must not be silent: count them into warnings.
+        n_unscored_dropped = sum(
+            1
+            for e in self.edges
+            if not e.scored and e.confidence < min_confidence
+        )
         keep = {
             x
             for e in self.edges
             if e.confidence >= min_confidence
             for x in (e.subject, e.object)
         }
-        keep.add(self.metadata.get("query", ""))
+        # resolve() writes both keys; graphs built by hand may set only
+        # one — root on whichever exists so the graph keeps its anchor.
+        keep.add(self.metadata.get("query") or self.metadata.get("input", ""))
         self.edges = [e for e in self.edges if e.confidence >= min_confidence]
+        self._reindex()
         self.nodes = {k: v for k, v in self.nodes.items() if k in keep}
+        if n_unscored_dropped:
+            self.metadata.setdefault("warnings", []).append(
+                f"filter: dropped {n_unscored_dropped} unscored edges "
+                f"(never judged — fetch or JEV failure upstream) below "
+                f"min-confidence {min_confidence}"
+            )
         return self
 
     def to_json(self, path: str | Path) -> None:
+        self.metadata["schema_version"] = SCHEMA_VERSION
         Path(path).write_text(self.model_dump_json(indent=2) + "\n")
 
     @classmethod
     def from_json(cls, path: str | Path) -> "KnowledgeGraph":
-        return cls.model_validate(json.loads(Path(path).read_text()))
+        data = json.loads(Path(path).read_text())
+        version = (data.get("metadata") or {}).get("schema_version")
+        if version is None:
+            # unversioned graphs predate the versioned format — they are
+            # v1 in everything but the stamp
+            version = 1
+            data.setdefault("metadata", {})["schema_version"] = 1
+        if version > SCHEMA_VERSION:
+            raise ValueError(
+                f"graph schema v{version} is newer than this bionym "
+                f"(supports up to v{SCHEMA_VERSION}) — upgrade bionym"
+            )
+        # migrations: version N -> N+1, applied in order. Empty while
+        # v1 is current; the machinery exists so the first breaking
+        # change is a function here, not a silent misread or a hard
+        # pydantic failure.
+        migrations: dict[int, Any] = {}
+        while version < SCHEMA_VERSION:
+            data = migrations[version](data)
+            version += 1
+        return cls.model_validate(data)

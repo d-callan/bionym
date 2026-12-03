@@ -77,7 +77,7 @@
     { label: "subject", val: e => e.subject, render: e => cell(e.subject) },
     { label: "predicate", val: e => e.predicate, render: e => esc(e.predicate) },
     { label: "object", val: e => e.object, render: e => cell(e.object) },
-    { label: "conf", val: e => e.confidence, render: e => e.confidence.toFixed(2), cls: "conf" },
+    { label: "conf", val: e => e.confidence, render: e => e.scored === false ? "unscored" : e.confidence.toFixed(2), cls: "conf" },
     { label: "ev", val: e => (e.evidence || []).length, render: e => (e.evidence || []).length },
   ], 3, -1);
   sortable("nodes", g.nodes, [

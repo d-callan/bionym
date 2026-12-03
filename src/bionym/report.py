@@ -67,6 +67,7 @@ __COMPONENT_CSS__
 </style></head><body>
 <header><h1>BioNym report: <code>__INPUT__</code></h1></header>
 <main>
+__WARNINGS__
 <p class="meta">stages: __STAGES__ &middot; __NODES__ nodes, __NEDGES__ edges &middot;
  JEV tokens: __JEV__</p>
 <p class="meta">Confidence scores are judged by
@@ -107,6 +108,20 @@ def render_html(graph: KnowledgeGraph) -> str:
     graph_json = graph_json.replace("<", "\\u003c")
 
     meta = graph.metadata
+    # Disclosure contract is only real if a human can see it: fetch
+    # failures and dropped-unscored counts land in metadata.warnings,
+    # and the report is where Galaxy users actually look.
+    warnings = meta.get("warnings") or []
+    warnings_html = ""
+    if warnings:
+        items = "".join(f"<li>{html.escape(str(w))}</li>" for w in warnings)
+        warnings_html = (
+            '<div style="background:#fffaf0;border:1px solid #ed8936;'
+            'border-radius:6px;padding:.6rem 1rem;margin-bottom:.8rem">'
+            "<strong>Incomplete results</strong> — this graph is missing "
+            "data it attempted to fetch:"
+            f"<ul style='margin:.3rem 0 0'>{items}</ul></div>"
+        )
     usage = (meta.get("jev_usage") or {}).get("total") or {}
     jev = (
         f"{usage.get('input_tokens', 0)} in / {usage.get('output_tokens', 0)} out"
@@ -117,6 +132,7 @@ def render_html(graph: KnowledgeGraph) -> str:
         _TEMPLATE
         .replace("__TITLE__", html.escape(str(meta.get("input", ""))))
         .replace("__INPUT__", html.escape(str(meta.get("input", ""))))
+        .replace("__WARNINGS__", warnings_html)
         .replace("__STAGES__", html.escape(", ".join(meta.get("stages", []))))
         .replace("__NODES__", str(len(graph.nodes)))
         .replace("__NEDGES__", str(len(graph.edges)))

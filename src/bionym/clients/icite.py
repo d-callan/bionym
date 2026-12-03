@@ -12,11 +12,12 @@ year-only ordering.
 from __future__ import annotations
 
 import logging
-import os
 import time
 from typing import Any
 
 import httpx
+
+from .common import open_cache
 
 log = logging.getLogger(__name__)
 
@@ -38,11 +39,7 @@ class IciteClient:
         self._min_interval = min_interval
         self._last_request = 0.0
         self._http = httpx.Client()
-        self._cache = None
-        if cache_dir:
-            import diskcache
-
-            self._cache = diskcache.Cache(os.path.join(cache_dir, "icite"))
+        self._cache = open_cache(cache_dir, "icite")
 
     def pub_metrics(self, pmids: list[str]) -> dict[str, dict[str, Any]]:
         """{pmid: {"rcr": float|None, "citation_count": int|None}}.
